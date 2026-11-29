@@ -1,7 +1,7 @@
 import type { Phase } from '../types';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { call, ApiError } from '../api/client';
+import { call, ApiError, query } from '../api/client';
 import { Button } from './ui/button';
 
 type Job = {
@@ -63,6 +63,28 @@ export function HwpxDownloads({
           ? 2000
           : false,
   });
+  async function downloadPhotos() {
+    setBusy(true);
+    setError('');
+    const filters = query({
+      siteId,
+      middleBlock,
+      smallBlock,
+      workDate: siteId ? undefined : workDate,
+      inspectionPhase: !siteId && workDate ? inspectionPhase : undefined,
+    });
+    try {
+      await call('/exports/photos/check' + filters);
+      const link = document.createElement('a');
+      link.href = '/api/exports/photos' + filters;
+      link.download = '';
+      link.click();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '사진 다운로드 실패');
+    } finally {
+      setBusy(false);
+    }
+  }
   async function create() {
     setBusy(true);
     setError('');
@@ -132,7 +154,7 @@ export function HwpxDownloads({
       className="admin-disclosure hwpx-disclosure"
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
-      <summary>한글 검침카드 생성</summary>
+      <summary>한글 검침카드 생성 · 사진 ZIP 다운로드</summary>
       <section className="panel hwpx-panel" aria-label="한글 검침카드 생성 및 다운로드">
         <p>
           {siteId ? '이 수용가' : smallBlock || middleBlock || '전체 수용가'}의 검침카드를
@@ -191,6 +213,9 @@ export function HwpxDownloads({
           disabled={busy || !title.trim()}
         >
           검침카드 생성 요청
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => void downloadPhotos()}>
+          사진만 ZIP 다운로드
         </Button>
         <p className="form-help">
           화면을 닫아도 생성은 계속됩니다. 변경 없는 문서는 재사용하며, 생성이 완료되면 전체를 ZIP
