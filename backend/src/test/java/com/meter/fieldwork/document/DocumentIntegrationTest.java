@@ -63,6 +63,37 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
   }
 
   @Test
+  void downloadsOriginalPhotoOnlyForMatchingSites() throws Exception {
+    var picture = new BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB);
+    var bytes = new ByteArrayOutputStream();
+    javax.imageio.ImageIO.write(picture, "png", bytes);
+    photos.upload(site, PhotoService.Slot.OVERVIEW, bytes.toByteArray(), actor, null, true);
+    mvc.perform(get("/api/exports/photos").param("siteId", String.valueOf(site)))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/exports/photos/check").with(user(principal)).param("middleBlock", block))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.count").value(1));
+    mvc.perform(
+            get("/api/exports/photos")
+                .with(user(principal))
+                .param("middleBlock", block)
+                .param("workDate", "2026-11-24"))
+        .andExpect(status().isNotFound());
+    var response =
+        mvc.perform(
+                get("/api/exports/photos")
+                    .with(user(principal))
+                    .param("siteId", String.valueOf(site)))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/zip"))
+            .andReturn()
+            .getResponse();
+    var entries = unzip(response.getContentAsByteArray());
+    assertThat(entries).containsOnlyKeys("site-" + site + "/OVERVIEW.png");
+    assertThat(entries.values().iterator().next()).isEqualTo(bytes.toByteArray());
+  }
+
+  @Test
   void createsCardsForTheSelectedInspectionDateAndPhase() throws Exception {
     db.update("update worksites set small_block='Daily' where id=?", site);
     db.update(
