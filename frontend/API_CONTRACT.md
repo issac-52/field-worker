@@ -178,7 +178,7 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 
 ### 검침일과 특이사항 조회
 
-`GET /api/sites`와 `GET /api/site-summary`는 선택적으로 `workDate`(YYYY-MM-DD)와 `specialCondition`(NONE, HOPE, LOCATION_UNKNOWN, STACKED, OTHER)을 받는다. 검침일과 내 작업을 함께 선택하면 같은 검침 기록에서 날짜와 조사자를 확인한다. 작업 건수는 해당 날짜에 입력된 검침일 기준으로 집계한다.
+`GET /api/sites`와 `GET /api/site-summary`는 선택적으로 `workDate`(YYYY-MM-DD)와 `specialCondition`(NONE, HOPE, LOCATION_UNKNOWN, STACKED, DISPLAY_FAULT, SURVEY_EXCLUDED, OTHER)을 받는다. 검침일과 내 작업을 함께 선택하면 같은 검침 기록에서 날짜와 조사자를 확인한다. 작업 건수는 해당 날짜에 입력된 검침일 기준으로 집계한다.
 
 ### 검침일별 검침카드 생성
 

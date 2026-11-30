@@ -97,6 +97,7 @@ describe('map without network', () => {
     for (const [code, label] of [
       ['HOPE', '호폐'],
       ['LOCATION_UNKNOWN', '위치불명'],
+      ['SURVEY_EXCLUDED', '조사제외'],
     ]) {
       const marker = mapMarkerForStatus('DONE', code);
       expect(marker.label).toBe('검침완료 · ' + label);

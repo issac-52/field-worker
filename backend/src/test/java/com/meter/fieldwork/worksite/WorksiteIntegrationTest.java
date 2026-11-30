@@ -201,7 +201,9 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
 
   @Test
   void mapUsesBoundsInsteadOfListFiltersAndRejectsWideQueries() throws Exception {
-    jdbc.update("update worksites set latitude=35.82,longitude=128.74,special_condition='HOPE' where id=?", site);
+    jdbc.update(
+        "update worksites set latitude=35.82,longitude=128.74,special_condition='HOPE' where id=?",
+        site);
     mvc.perform(
             get("/api/map-sites")
                 .with(user(actor))
@@ -443,7 +445,10 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   @Test
   void conditionStoresOnlyOtherDescriptionAndPreservesLegacyNote() throws Exception {
     jdbc.update("update worksites set note='Legacy memo' where id=?", site);
-    for (String code : new String[] {"HOPE", "LOCATION_UNKNOWN", "STACKED", "NONE"}) {
+    for (String code :
+        new String[] {
+          "HOPE", "LOCATION_UNKNOWN", "STACKED", "DISPLAY_FAULT", "SURVEY_EXCLUDED", "NONE"
+        }) {
       mvc.perform(
               patch("/api/sites/" + site + "/special-condition")
                   .with(user(actor))
@@ -455,6 +460,13 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
           .andExpect(jsonPath("$.data.specialCondition.code").value(code))
           .andExpect(jsonPath("$.data.specialCondition.description").value(""))
           .andExpect(jsonPath("$.data.note").value("Legacy memo"));
+      mvc.perform(
+              get("/api/sites")
+                  .with(user(actor))
+                  .param("q", number)
+                  .param("specialCondition", code))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.data.total").value(1));
       assertThat(
               jdbc.queryForObject(
                   "select special_description from worksites where id=?", String.class, site))
@@ -471,7 +483,7 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
     assertThat(
             jdbc.queryForObject(
                 "select count(*) from worksite_edits where site_id=?", Integer.class, site))
-        .isEqualTo(5);
+        .isEqualTo(7);
   }
 
   @Test
