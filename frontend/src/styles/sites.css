@@ -262,6 +262,11 @@
   --condition-marker: #fb923c;
   --condition-fill: #ffedd5;
 }
+[data-condition='SURVEY_EXCLUDED'] {
+  --condition-ink: #991b1b;
+  --condition-marker: #dc2626;
+  --condition-fill: #fee2e2;
+}
 .condition-badge {
   display: inline-block;
   margin-inline-end: .4em;

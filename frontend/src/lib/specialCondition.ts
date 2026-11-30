@@ -5,11 +5,15 @@ export const SPECIAL_CONDITIONS = {
   HOPE: '호폐',
   LOCATION_UNKNOWN: '위치불명',
   STACKED: '적재',
+  DISPLAY_FAULT: '표시부불량',
+  SURVEY_EXCLUDED: '조사제외',
   OTHER: '기타',
 } as const;
 
 export function highlightedCondition(code?: string) {
-  return code === 'HOPE' || code === 'LOCATION_UNKNOWN' ? code : undefined;
+  return code === 'HOPE' || code === 'LOCATION_UNKNOWN' || code === 'SURVEY_EXCLUDED'
+    ? code
+    : undefined;
 }
 
 export function specialConditionText(condition: Site['specialCondition']) {
