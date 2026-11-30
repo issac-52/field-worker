@@ -304,6 +304,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
               <span className="complete">검침완료</span>
               <span data-condition="HOPE">호폐</span>
               <span data-condition="LOCATION_UNKNOWN">위치불명</span>
+              <span data-condition="SURVEY_EXCLUDED">조사제외</span>
             </div>
             <Button
               variant="ghost"

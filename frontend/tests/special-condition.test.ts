@@ -7,6 +7,8 @@ describe('unified special condition', () => {
       ['HOPE', '호폐'],
       ['LOCATION_UNKNOWN', '위치불명'],
       ['STACKED', '적재'],
+      ['DISPLAY_FAULT', '표시부불량'],
+      ['SURVEY_EXCLUDED', '조사제외'],
       ['NONE', ''],
     ]) {
       expect(specialConditionText({ code, label: 'untrusted label', description: 'stale' })).toBe(
