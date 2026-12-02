@@ -64,14 +64,6 @@
 .footnote {
   margin-top: 14px;
 }
-.head-count {
-  background: #eaf8f3;
-  color: #088879;
-  padding: 8px 12px;
-  border-radius: 30px;
-  font-size: 11px;
-  font-weight: 800;
-}
 .empty,
 .loading {
   text-align: center;
@@ -294,9 +286,6 @@
   .pagehead {
     gap: 10px;
   }
-  .head-count {
-    white-space: nowrap;
-  }
 }
 .sr-only {
   position: absolute;
@@ -326,15 +315,19 @@
   inset-inline-end: 1rem;
   top: 4.5rem;
   margin: 0;
-  padding: .4rem .75rem;
-  border-radius: .5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.5rem;
   background: white;
   color: #475569;
-  font-size: .8125rem;
+  font-size: 0.8125rem;
   pointer-events: none;
   animation: show-loading-notice 0s 250ms backwards;
 }
 @keyframes show-loading-notice {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

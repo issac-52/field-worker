@@ -18,45 +18,9 @@
 .site-row:hover {
   background: #f8fcfb;
 }
-.site-avatar {
-  background: #f0f6f6;
-  color: #388c83;
-  width: 41px;
-  height: 41px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-.site-text {
-  flex: 1;
-  min-width: 0;
-}
-.site-line {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 4px;
-}
-.site-line strong {
-  font-size: 13px;
-}
 .mini-index {
   color: #a2adb8;
   font-size: 11px;
-}
-.site-text small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: #8695a0;
-}
-.site-end {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #9aacb5;
 }
 .search-panel {
   padding: 17px;
@@ -105,12 +69,6 @@
   .site-row {
     padding: 13px;
   }
-  .site-end {
-    gap: 5px;
-  }
-  .site-end svg {
-    display: none;
-  }
 }
 .block-filters {
   display: flex;
@@ -154,10 +112,6 @@
   }
   .block-filters > .outline-btn {
     padding: 10px;
-  }
-  .site-line {
-    flex-wrap: wrap;
-    gap: 3px;
   }
 }
 .pagination {
@@ -269,11 +223,11 @@
 }
 .condition-badge {
   display: inline-block;
-  margin-inline-end: .4em;
-  padding: .12em .45em;
-  border-radius: .35em;
+  margin-inline-end: 0.4em;
+  padding: 0.12em 0.45em;
+  border-radius: 0.35em;
   color: var(--condition-ink);
   background: var(--condition-fill);
-  font-size: .8rem;
+  font-size: 0.8rem;
   font-weight: 700;
 }

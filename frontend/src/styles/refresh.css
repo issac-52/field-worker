@@ -145,7 +145,6 @@ h3 {
 }
 .stat-card small,
 .quick-card small,
-.site-text small,
 .info-grid span,
 .measure-grid span,
 .list-meta,
@@ -185,14 +184,6 @@ h3 {
 }
 .site-row:hover {
   background: #f8fafc;
-}
-.site-line strong {
-  font-size: 14px;
-}
-.site-avatar {
-  background: #f1f5f9;
-  color: #475569;
-  border-radius: 10px;
 }
 .status {
   font-size: 11px;
@@ -370,9 +361,6 @@ tbody tr:hover {
   .site-row {
     padding: 16px 12px;
     gap: 10px;
-  }
-  .site-end {
-    flex-shrink: 0;
   }
   .status {
     font-size: 10px;

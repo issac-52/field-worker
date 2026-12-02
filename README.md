@@ -7,10 +7,10 @@
 | 영역 | 내용 |
 | --- | --- |
 | 계정 | 관리자 발급 계정(ADMIN / WORKER), 첫 로그인 시 비밀번호 변경, 서버 세션 + CSRF |
-| 수용가 등록 | Excel 최종/이전 양식 등록, 기존 기본정보 업데이트, 빈 정보 보완, 번호 없는 수용가는 주소+이름으로 식별, 파일에 없는 수용가 삭제 미리보기 |
+| 수용가 등록 | Excel 최종/이전 양식 등록, 기존 기본정보 업데이트, 빈 정보 보완, 번호 없는 신규 수용가는 중복되지 않는 주소로 등록, 삭제 대상 미리보기 |
 | 좌표·지도 | NAVER 주소 변환(관리자 배치), 지도 화면 범위 조회, 축소 시 구역별 집계 |
 | 검침 | START/END 독립 저장, END가 START보다 작으면 거부, 동시 수정 버전 검사, 정산 전 단건 초기화(이력 보존) |
-| 사진 | 수용가별 슬롯 저장, 비공개 R2 |
+| 사진 | 수용가별 최대 6장, 비공개 R2, 관리자 변경 이력·엑셀·변경 이벤트 API |
 | 정산 | 묶음 처리, 확정·지급 후 수정 잠금 |
 | 출력 | Excel, HWPX 검침카드(백그라운드 생성·캐시, 날짜·단계별, 소블록 합본, 전체 ZIP) |
 | 현장 사용 | 모바일 웹과 PWA 설치, 연결이 끊기면 기기에 임시 저장 후 자동 전송(계정별 분리) |
@@ -48,7 +48,7 @@ cd backend
 bash gradlew test bootJar --no-daemon
 java -jar build/libs/fieldwork-backend-0.1.0-SNAPSHOT.jar
 
-# 3. 프론트엔드 (http://localhost:5173, /api는 로컬 백엔드로 프록시)
+# 3. 별도 터미널에서 저장소 루트로 이동한 뒤 프론트엔드 실행
 cd frontend
 npm ci
 npm run dev
@@ -75,6 +75,7 @@ npm run dev
 - [Excel 계량기 유무와 비고 분리](docs/EXCEL_METER_REMARKS.md)
 - [주소 좌표 변환과 원본 상세정보](docs/GEOCODING_AND_SOURCE_DETAILS.md)
 - [HWPX 검침카드 출력](docs/HWPX_EXPORT.md)
+- [사진 변경 이력과 외부 연동](frontend/API_CONTRACT.md#관리자-사진-변경-이력)
 
 **성능 기록**
 - [목록 조회 개선 (SQL 62→4회)](docs/performance/2026-11-10-list-optimization/REPORT.md)
