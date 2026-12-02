@@ -52,7 +52,11 @@ public class SecurityConfig {
                 auth.requestMatchers("/api/health", "/api/auth/csrf", "/api/auth/login")
                     .permitAll()
                     .requestMatchers(
-                        "/api/admin/**", "/api/fee-rules/**", "/api/settlements", "/api/exports/**")
+                        "/api/admin/**",
+                        "/api/photo-events",
+                        "/api/fee-rules/**",
+                        "/api/settlements",
+                        "/api/exports/**")
                     .hasRole("ADMIN")
                     .anyRequest()
                     .authenticated())

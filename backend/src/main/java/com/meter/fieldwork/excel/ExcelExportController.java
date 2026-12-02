@@ -2,8 +2,6 @@ package com.meter.fieldwork.excel;
 
 import com.meter.fieldwork.global.ApiResult;
 import com.meter.fieldwork.worksite.WorksiteService;
-import java.util.List;
-import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
@@ -32,24 +30,10 @@ public class ExcelExportController {
   @GetMapping("/api/exports/sites")
   ApiResult<?> page(
       @ModelAttribute WorksiteService.Filter filter,
+      @org.springframework.security.core.annotation.AuthenticationPrincipal
+          com.meter.fieldwork.auth.SessionUser actor,
       @RequestParam(defaultValue = "1") int page,
       @RequestParam(defaultValue = "20") int pageSize) {
-    var result = new java.util.LinkedHashMap<>(sites.page(filter, page, pageSize, true));
-    var items = (List<?>) result.get("items");
-    result.put(
-        "items",
-        items.stream()
-            .map(
-                item -> {
-                  var site =
-                      sites.detail(((Number) ((Map<?, ?>) item).get("id")).longValue(), true);
-                  var photos = (List<?>) site.remove("photos");
-                  site.put(
-                      "photoSlots",
-                      photos.stream().map(photo -> ((Map<?, ?>) photo).get("slot")).toList());
-                  return site;
-                })
-            .toList());
-    return ApiResult.ok(result);
+    return ApiResult.ok(sites.exportPage(filter, page, pageSize, actor.id()));
   }
 }

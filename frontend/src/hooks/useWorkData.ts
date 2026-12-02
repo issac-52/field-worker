@@ -34,7 +34,7 @@ export function useWorkData({
   const listEnabled = ['home', 'sites', 'map'].includes(page);
   const ruleEnabled = role === 'ADMIN' && page === 'fees';
   const settlementEnabled = role === 'ADMIN' && page === 'settlements';
-  const summaryEnabled = !['detail', 'investigators'].includes(page);
+  const summaryEnabled = !['detail', 'investigators', 'photo-history'].includes(page);
   const blocks = useQuery({
     queryKey: ['blocks'],
     queryFn: ({ signal }) => api.blocks(signal),

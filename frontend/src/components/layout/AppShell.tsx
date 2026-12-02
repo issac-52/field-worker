@@ -29,6 +29,7 @@ const ADMIN_NAV = [
   { page: 'investigators', label: '조사자 관리', Icon: Users },
   { page: 'fees', label: '작업비 관리', Icon: Coins },
   { page: 'settlements', label: '정산 내역', Icon: Wallet },
+  { page: 'photo-history', label: '사진 변경 이력', Icon: ClipboardList },
   { page: 'reports', label: '문서 출력', Icon: FileText },
 ] as const;
 
@@ -99,11 +100,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           {admin && (
             <>
               <div className="side-label sub">관리</div>
-              {ADMIN_NAV.map(({ page, label, Icon }) => (
-                <NavItem key={page} target={page} label={label}>
-                  <Icon size={19} />
-                </NavItem>
-              ))}
+              {ADMIN_NAV.filter((item) => !__MOCKS_ENABLED__ || item.page !== 'photo-history').map(
+                ({ page, label, Icon }) => (
+                  <NavItem key={page} target={page} label={label}>
+                    <Icon size={19} />
+                  </NavItem>
+                ),
+              )}
             </>
           )}
         </nav>

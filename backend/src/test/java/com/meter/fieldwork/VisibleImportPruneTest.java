@@ -312,6 +312,14 @@ class VisibleImportPruneTest extends PostgresIntegrationTest {
                 "select count(*) from photo_deletions where object_key='test-photo'",
                 Integer.class))
         .isEqualTo(1);
+    assertThat(
+            db.queryForList(
+                "select action from photo_history where site_id=? and actor_id=? and"
+                    + " consumer_number='drop'",
+                String.class,
+                drop,
+                actor))
+        .containsExactly("DELETE");
     assertThatThrownBy(() -> documents.status(job, actor)).isInstanceOf(ApiException.class);
   }
 
