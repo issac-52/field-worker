@@ -50,6 +50,7 @@ public class PhotoService {
                 site,
                 slot.name())
             > 0) throw new ApiException(409, "SLOT_EXISTS", "기존 사진 교체 API를 사용하세요.");
+    String hash = digest(bytes);
     String key = UUID.randomUUID().toString();
     storage.put(key, bytes, type);
     TransactionSynchronizationManager.registerSynchronization(
@@ -65,20 +66,23 @@ public class PhotoService {
           old.get("object_key"));
       db.update(
           "update photos set"
-              + " object_key=?,content_type=?,size_bytes=?,uploaded_by=?,created_at=now() where"
-              + " id=?",
+              + " object_key=?,sha256=?,content_type=?,size_bytes=?,uploaded_by=?,created_at=clock_timestamp()"
+              + " where id=?",
           key,
+          hash,
           type,
           bytes.length,
           actor,
           replacing);
     } else
       db.update(
-          "insert into photos(site_id,slot,object_key,content_type,size_bytes,uploaded_by)"
-              + " values(?,?,?,?,?,?)",
+          "insert into"
+              + " photos(site_id,slot,object_key,sha256,content_type,size_bytes,uploaded_by,created_at)"
+              + " values(?,?,?,?,?,?,?,clock_timestamp())",
           site,
           slot.name(),
           key,
+          hash,
           type,
           bytes.length,
           actor);
@@ -97,13 +101,34 @@ public class PhotoService {
     db.update("delete from photos where id=?", id);
   }
 
-  public record Content(String type, byte[] bytes) {}
+  record FileVersion(String key, String type, String sha256, long modified) {}
 
-  @Transactional(readOnly = true)
-  public Content content(long site, long id) {
-    var photo = photo(site, id);
-    return new Content(
-        (String) photo.get("content_type"), storage.get((String) photo.get("object_key")));
+  FileVersion version(long site, long id) {
+    var row = photo(site, id);
+    return new FileVersion(
+        (String) row.get("object_key"),
+        (String) row.get("content_type"),
+        (String) row.get("sha256"),
+        ((java.sql.Timestamp) row.get("created_at")).getTime());
+  }
+
+  byte[] read(FileVersion file) {
+    return storage.get(file.key());
+  }
+
+  String hashLegacy(FileVersion file, byte[] bytes) {
+    String hash = digest(bytes);
+    db.update("update photos set sha256=? where object_key=? and sha256 is null", hash, file.key());
+    return hash;
+  }
+
+  private static String digest(byte[] bytes) {
+    try {
+      return HexFormat.of()
+          .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+    } catch (java.security.NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
   }
 
   private Map<String, Object> photo(long site, long id) {

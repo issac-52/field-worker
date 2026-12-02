@@ -8,11 +8,14 @@ import { PhotoHistoryPage } from '../src/pages/PhotoHistoryPage';
 it('exposes an admin route, displays an audit entry and exports all pages', () => {
   expect(ADMIN_PAGES).toContain('photo-history');
   const client = new QueryClient();
-  client.setQueryData(['photo-history', undefined], {
+  client.setQueryData(['photo-history', '', undefined], {
     items: [
       {
         id: 9,
         siteId: 4,
+        siteExists: true,
+        middleBlockId: '가상블록',
+        meterNo: 'M-123',
         consumerNumber: '000012',
         slot: '원경사진',
         action: '교체',
@@ -28,6 +31,9 @@ it('exposes an admin route, displays an audit entry and exports all pages', () =
   );
   for (const value of [
     '000012',
+    '가상블록',
+    'M-123',
+    'href="#detail/4"',
     '원경사진',
     '교체',
     '가상 작업자',

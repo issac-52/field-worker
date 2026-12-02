@@ -52,12 +52,26 @@ public class PhotoController {
   }
 
   @GetMapping("/{id}/content")
-  ResponseEntity<byte[]> content(@PathVariable long site, @PathVariable long id) {
-    var content = photos.content(site, id);
+  ResponseEntity<byte[]> content(
+      @PathVariable long site,
+      @PathVariable long id,
+      org.springframework.web.context.request.WebRequest request) {
+    var file = photos.version(site, id);
+    String hash = file.sha256();
+    byte[] bytes = null;
+    if (hash == null) {
+      bytes = photos.read(file);
+      hash = photos.hashLegacy(file, bytes);
+    }
+    String etag = "\"" + hash + "\"";
+    if (request.checkNotModified(etag))
+      return ResponseEntity.status(304).eTag(etag).lastModified(file.modified()).build();
     return ResponseEntity.ok()
+        .eTag(etag)
+        .lastModified(file.modified())
         .header("Cache-Control", "private, no-store")
         .header("X-Content-Type-Options", "nosniff")
-        .header("Content-Type", content.type())
-        .body(content.bytes());
+        .header("Content-Type", file.type())
+        .body(bytes == null ? photos.read(file) : bytes);
   }
 }

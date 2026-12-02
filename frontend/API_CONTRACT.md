@@ -197,3 +197,13 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 ## 관리자 사진 변경 이력
 
 `GET /api/admin/photo-history`는 최신 기록부터 50건씩 반환한다. 응답의 `nextCursor`가 있으면 다음 조회의 `before`에 사용한다. `GET /api/admin/photo-history/excel`은 전체 이력을 한국시간 XLSX로 내려준다. 두 API는 관리자 전용이다. 기능 배포 이후 등록·교체·삭제 및 엑셀 정리로 삭제한 사진을 기록한다.
+
+### 외부 프로그램의 사진 동기화
+
+기존 관리자 세션으로 `GET /api/photo-events?since=2026-12-01T15:00:00Z&pageSize=100`을 호출한다. 서버 반영 시각 기준이고 since는 경계를 포함한다. `data.items`는 eventId 오름차순이며 각 항목은 eventId, siteId, middleBlockId, slot, action, photoId, previousPhotoId, at(UTC), workerId, workerName을 담는다. CREATED/REPLACED면 현재 파일을 받고 DELETED면 로컬 사본을 지운다. 재촬영 시 photoId는 유지되고 REPLACED의 previousPhotoId는 같은 값이다. 이미 삭제된 파일은 404일 수 있다.
+
+각 응답 처리가 성공하면 nextCursor를 저장한다. 다음 요청에 같은 since와 `after=<nextCursor>`를 붙인다. hasMore가 true이면 다음 페이지를 바로 받고, false이면 같은 위치부터 나중에 조회한다. 빈 페이지도 기존 커서를 돌려준다. 재시도 중 중복 처리는 eventId로 방지한다. pageSize는 1~500(기본 100). 최초 일괄 조회 도중 변경을 놓치지 않으려면 **조회 시작 전 시각**부터 이벤트를 함께 반영한다. 과거 삭제 파일과 과거 변경 이력의 재구성은 제공하지 않는다.
+
+`GET /api/exports/sites`와 수용가 상세에 photosUpdatedAt(UTC 또는 null), 상세 photos[]에 uploadedAt(UTC), sizeBytes, uploadedBy(계정 ID), sha256(소문자 hex 또는 null)이 추가된다. 기존 사진은 다음 파일 조회 때 해시를 채운다. 콘텐츠 URL은 유지되며 서버의 ETag(큰따옴표 포함)를 보관했다가 If-None-Match로 보내면 같은 내용에 304, 변경된 내용에 200 및 새 ETag를 반환한다. Last-Modified는 서버 업로드 시각이다. 동일 파일 재등록은 해시가 같아도 별도의 이벤트다.
+
+관리자 이력 화면과 이력 XLSX는 startDate/endDate(한국시간 양 끝 날짜 포함), middleBlockId/smallBlockId(정확히 일치)로 조회한다. 현장 식별 정보는 변경 당시 값을 보관하며, 삭제된 현장의 상세 링크는 표시하지 않는다. 기존 수용가 엑셀 양식은 그대로다.

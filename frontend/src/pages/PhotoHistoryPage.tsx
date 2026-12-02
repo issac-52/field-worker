@@ -8,6 +8,11 @@ type Entry = {
   changedAt: string;
   siteId: number;
   consumerNumber: string | null;
+  middleBlockId: string | null;
+  smallBlockId: string | null;
+  managementNo: string | null;
+  meterNo: string | null;
+  siteExists: boolean;
   slot: string;
   action: string;
   actorName: string;
@@ -22,10 +27,15 @@ const date = new Intl.DateTimeFormat('ko-KR', {
 
 export function PhotoHistoryPage() {
   const [cursors, setCursors] = useState<number[]>([]);
+  const [filters, setFilters] = useState('');
   const before = cursors.at(-1);
   const history = useQuery({
-    queryKey: ['photo-history', before],
-    queryFn: () => call<Page>('/admin/photo-history' + (before ? '?before=' + before : '')),
+    queryKey: ['photo-history', filters, before],
+    queryFn: () => {
+      const params = new URLSearchParams(filters);
+      if (before) params.set('before', String(before));
+      return call<Page>('/admin/photo-history?' + params);
+    },
   });
   const next = history.data?.nextCursor;
   return (
@@ -33,11 +43,55 @@ export function PhotoHistoryPage() {
       <div className="panel-title">
         <h1>사진 변경 이력</h1>
         <Button asChild variant="outline">
-          <a href="/api/admin/photo-history/excel" download>
-            전체 엑셀 다운로드
+          <a href={'/api/admin/photo-history/excel' + (filters ? '?' + filters : '')} download>
+            {filters ? '조회 결과 엑셀 다운로드' : '전체 엑셀 다운로드'}
           </a>
         </Button>
       </div>
+      <form
+        className="photo-history-filters"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const params = new URLSearchParams();
+          for (const [key, value] of new FormData(form))
+            if (typeof value === 'string' && value.trim()) params.set(key, value.trim());
+          if ((params.get('startDate') || '') > (params.get('endDate') || '9999-12-31')) {
+            const end = form.elements.namedItem('endDate') as HTMLInputElement;
+            end.setCustomValidity('종료일은 시작일 이후로 선택하세요.');
+            end.reportValidity();
+            end.setCustomValidity('');
+            return;
+          }
+          setFilters(params.toString());
+          setCursors([]);
+        }}
+        onReset={() => {
+          setFilters('');
+          setCursors([]);
+        }}
+      >
+        <label>
+          시작일
+          <input type="date" name="startDate" />
+        </label>
+        <label>
+          종료일
+          <input type="date" name="endDate" />
+        </label>
+        <label>
+          중블록
+          <input name="middleBlockId" placeholder="중블록명" />
+        </label>
+        <label>
+          소블록
+          <input name="smallBlockId" placeholder="소블록명" />
+        </label>
+        <Button type="submit">조회</Button>
+        <Button type="reset" variant="outline">
+          초기화
+        </Button>
+      </form>
       {history.isPending ? (
         <p role="status">불러오는 중…</p>
       ) : history.isError ? (
@@ -55,6 +109,10 @@ export function PhotoHistoryPage() {
                   '변경 시각 (한국시간)',
                   '수용가번호',
                   '수용가 ID',
+                  '중블록',
+                  '소블록',
+                  '관리번호',
+                  '계량기번호',
                   '사진 구분',
                   '변경',
                   '작업자',
@@ -65,10 +123,32 @@ export function PhotoHistoryPage() {
             </thead>
             <tbody>
               {history.data.items.map((e) => (
-                <tr key={e.id}>
+                <tr
+                  key={e.id}
+                  className={e.siteExists ? 'linked-history' : undefined}
+                  onClick={
+                    e.siteExists
+                      ? () => {
+                          location.hash = 'detail/' + e.siteId;
+                        }
+                      : undefined
+                  }
+                >
                   <td>{date.format(new Date(e.changedAt))}</td>
                   <td>{e.consumerNumber || '미등록'}</td>
-                  <td>{e.siteId}</td>
+                  <td>
+                    {e.siteExists ? (
+                      <a href={'#detail/' + e.siteId} onClick={(ev) => ev.stopPropagation()}>
+                        {e.siteId}
+                      </a>
+                    ) : (
+                      e.siteId + ' (삭제됨)'
+                    )}
+                  </td>
+                  <td>{e.middleBlockId || '—'}</td>
+                  <td>{e.smallBlockId || '—'}</td>
+                  <td>{e.managementNo || '—'}</td>
+                  <td>{e.meterNo || '—'}</td>
                   <td>{e.slot}</td>
                   <td>{e.action}</td>
                   <td>

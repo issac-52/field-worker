@@ -102,6 +102,26 @@ class ListQueryRegressionTest extends PostgresIntegrationTest {
   }
 
   @Test
+  void exportsThousandSiteBlockInFourStatementsPerPage() {
+    db.update(
+        """
+        insert into worksites(consumer_number,middle_block,source_cells,source_sheet,source_row,import_job_id)
+        select ? || '-extra-' || n,?, '{}','Test',n,? from generate_series(1,975) n
+        """,
+        block,
+        block,
+        job);
+    var filter = new WorksiteService.Filter(block, null, null, null);
+    counter.reset();
+    for (int page = 1; page <= 10; page++) {
+      var result = service.exportPage(filter, page, 100, actor);
+      assertThat(result.get("total")).isEqualTo(1000L);
+      assertThat((List<?>) result.get("items")).hasSize(100);
+    }
+    assertThat(counter.sql.get()).isEqualTo(40);
+  }
+
+  @Test
   @SuppressWarnings("unchecked")
   void pageMatchesDetailForBothRolesAndPreservesFiltersOrderAndEmptyResponses() {
     for (boolean admin : new boolean[] {false, true}) {
