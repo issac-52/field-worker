@@ -11,8 +11,17 @@ export const PHOTO_LABEL: Record<PhotoSlot, string> = {
   EXTRA_1: '추가 사진 1',
   EXTRA_2: '추가 사진 2',
 };
-export type SitePhoto = { id?: number; slot: PhotoSlot; url: string };
+export type SitePhoto = {
+  uploadedAt?: string;
+  sizeBytes?: number;
+  uploadedBy?: number;
+  sha256?: string | null;
+  id?: number;
+  slot: PhotoSlot;
+  url: string;
+};
 export type Site = {
+  photosUpdatedAt?: string | null;
   id: number;
   middleBlockId: string;
   smallBlockId: string;

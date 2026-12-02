@@ -642,17 +642,216 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
         .andExpect(status().isConflict());
     mvc.perform(get("/api/sites/" + site).with(user(actor)))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.photos.length()").value(6));
+        .andExpect(jsonPath("$.data.photos.length()").value(6))
+        .andExpect(jsonPath("$.data.photos[0].sha256").isString())
+        .andExpect(jsonPath("$.data.photos[0].uploadedBy").value(actor.id()))
+        .andExpect(jsonPath("$.data.photosUpdatedAt").isString());
     Long photo =
         jdbc.queryForObject(
             "select id from photos where site_id=? order by id limit 1", Long.class, site);
+    String hash =
+        java.util.HexFormat.of()
+            .formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest(out.toByteArray()));
+    String etag = "\"" + hash + "\"";
+    mvc.perform(
+            get("/api/sites/" + site + "/photos/" + photo + "/content")
+                .header("If-None-Match", etag)
+                .with(user(actor)))
+        .andExpect(status().isNotModified())
+        .andExpect(content().bytes(new byte[0]));
     mvc.perform(get("/api/sites/" + site + "/photos/" + photo + "/content").with(user(actor)))
         .andExpect(status().isOk())
+        .andExpect(header().string("ETag", etag))
+        .andExpect(header().exists("Last-Modified"))
         .andExpect(content().contentType("image/png"));
+    mvc.perform(
+            multipart(
+                    org.springframework.http.HttpMethod.PUT,
+                    "/api/sites/" + site + "/photos/" + photo)
+                .file(seventh)
+                .with(user(actor))
+                .with(csrf()))
+        .andExpect(status().isOk());
     mvc.perform(delete("/api/sites/" + site + "/photos/" + photo).with(user(actor)).with(csrf()))
         .andExpect(status().isOk());
     mvc.perform(get("/api/sites/" + site).with(user(actor)))
         .andExpect(jsonPath("$.data.photos.length()").value(5));
+    assertThat(
+            jdbc.queryForList(
+                "select action from photo_history where site_id=? order by id", String.class, site))
+        .containsExactly("ADD", "ADD", "ADD", "ADD", "ADD", "ADD", "REPLACE", "DELETE");
+    String path = "/api/admin/photo-history";
+    mvc.perform(get(path).with(user(actor))).andExpect(status().isForbidden());
+    mvc.perform(get(path + "/excel").with(user(actor))).andExpect(status().isForbidden());
+    long adminId =
+        jdbc.queryForObject(
+            "insert into users(login_id,nickname,password,role,must_change_password)"
+                + " values(?,'Audit admin','unused','ADMIN',false) returning id",
+            Long.class,
+            UUID.randomUUID().toString());
+    var admin = new SessionUser(users.findById(adminId).orElseThrow());
+    mvc.perform(get("/api/photo-events").with(user(actor))).andExpect(status().isForbidden());
+    long lastAdd =
+        jdbc.queryForObject(
+            "select max(id) from photo_history where site_id=? and action='ADD'", Long.class, site);
+    mvc.perform(
+            get("/api/photo-events")
+                .param("after", String.valueOf(lastAdd))
+                .param("pageSize", "1")
+                .with(user(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.hasMore").value(true))
+        .andExpect(jsonPath("$.data.items[0].action").value("REPLACED"))
+        .andExpect(jsonPath("$.data.items[0].previousPhotoId").value(photo))
+        .andExpect(jsonPath("$.data.items[0].photoId").value(photo));
+    mvc.perform(get("/api/exports/sites").param("q", number).with(user(admin)))
+        .andExpect(jsonPath("$.data.items[0].photosUpdatedAt").isString())
+        .andExpect(jsonPath("$.data.items[0].photoSlots.length()").value(5));
+    mvc.perform(get(path).param("middleBlockId", "absent-test-block").with(user(admin)))
+        .andExpect(jsonPath("$.data.items.length()").value(0));
+    mvc.perform(
+            get(path)
+                .param("startDate", "2026-12-02")
+                .param("endDate", "2026-12-01")
+                .with(user(admin)))
+        .andExpect(status().isBadRequest());
+    jdbc.update(
+        "update photo_history set changed_at='2026-12-01T15:00:00Z' where site_id=? and"
+            + " action='DELETE'",
+        site);
+    var filtered =
+        mvc.perform(
+                get(path + "/excel")
+                    .param("startDate", "2026-12-02")
+                    .param("endDate", "2026-12-02")
+                    .param("middleBlockId", "M1")
+                    .param("smallBlockId", "S1")
+                    .with(user(admin)))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    try (var book =
+        org.apache.poi.ss.usermodel.WorkbookFactory.create(
+            new java.io.ByteArrayInputStream(filtered))) {
+      assertThat(book.getSheetAt(0).getRow(1).getCell(0).getStringCellValue())
+          .isEqualTo("2026-12-02 00:00:00");
+      assertThat(book.getSheetAt(0).getRow(1).getCell(7).getStringCellValue()).isEqualTo("M1");
+    }
+    mvc.perform(get(path).with(user(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items[0].action").value("삭제"))
+        .andExpect(jsonPath("$.data.items[0].consumerNumber").value(number));
+    var bytes =
+        mvc.perform(get(path + "/excel").with(user(admin)))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    try (var book =
+        org.apache.poi.ss.usermodel.WorkbookFactory.create(
+            new java.io.ByteArrayInputStream(bytes))) {
+      assertThat(book.getSheetAt(0).getRow(1).getCell(2).getStringCellValue()).isEqualTo(number);
+    }
+  }
+
+  @Test
+  void recapturingUpdatesTheVersionAndDeletingLastPhotoRemainsDetectable() throws Exception {
+    var image = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB);
+    var json = new com.fasterxml.jackson.databind.ObjectMapper();
+    String url = "/api/sites/" + site + "/photos";
+    long photo = 0;
+    String etag = null;
+    for (int i = 0; i < 2; i++) {
+      image.setRGB(0, 0, i);
+      var out = new java.io.ByteArrayOutputStream();
+      javax.imageio.ImageIO.write(image, "png", out);
+      var req =
+          i == 0
+              ? multipart(url)
+              : multipart(org.springframework.http.HttpMethod.PUT, url + "/" + photo);
+      var response =
+          mvc.perform(
+                  req.file(
+                          new org.springframework.mock.web.MockMultipartFile(
+                              "file", "sample.png", "image/png", out.toByteArray()))
+                      .param("slot", "OVERVIEW")
+                      .with(user(actor))
+                      .with(csrf()))
+              .andExpect(status().isOk())
+              .andReturn();
+      var entry =
+          json.readTree(response.getResponse().getContentAsByteArray()).at("/data/photos/0");
+      if (i == 0) photo = entry.get("id").asLong();
+      assertThat(entry.get("id").asLong()).isEqualTo(photo);
+      var read = get(url + "/" + photo + "/content").with(user(actor));
+      if (etag != null) read.header("If-None-Match", etag);
+      var content = mvc.perform(read).andExpect(status().isOk()).andReturn().getResponse();
+      assertThat(content.getContentAsByteArray()).isEqualTo(out.toByteArray());
+      String newTag = content.getHeader("ETag");
+      assertThat(newTag).isNotEqualTo(etag).isEqualTo("\"" + entry.get("sha256").asText() + "\"");
+      etag = newTag;
+    }
+    var previous =
+        jdbc.queryForObject(
+            "select photos_updated_at from worksites where id=?", java.sql.Timestamp.class, site);
+    mvc.perform(delete(url + "/" + photo).with(user(actor)).with(csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.photos.length()").value(0));
+    assertThat(
+            jdbc.queryForObject(
+                "select photos_updated_at from worksites where id=?",
+                java.sql.Timestamp.class,
+                site))
+        .isAfter(previous);
+  }
+
+  @Test
+  void photoAuditCursorAndExcelIncludeEarlierPages() throws Exception {
+    long adminId =
+        jdbc.queryForObject(
+            "insert into users(login_id,nickname,password,role,must_change_password)"
+                + " values(?,'Audit admin','unused','ADMIN',false) returning id",
+            Long.class,
+            UUID.randomUUID().toString());
+    var admin = new SessionUser(users.findById(adminId).orElseThrow());
+    jdbc.update(
+        """
+        insert into photo_history(site_id,photo_id,slot,action,actor_id,actor_name,consumer_number)
+        select ?, n, 'TEMPORARY','ADD',?,'Audit admin',? from generate_series(1,51) n
+        """,
+        site,
+        adminId,
+        number);
+    String path = "/api/admin/photo-history";
+    mvc.perform(get(path).param("before", "0").with(user(admin)))
+        .andExpect(status().isBadRequest());
+    var result =
+        mvc.perform(get(path).with(user(admin)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(50))
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    String cursor =
+        new com.fasterxml.jackson.databind.ObjectMapper()
+            .readTree(result)
+            .at("/data/nextCursor")
+            .asText();
+    mvc.perform(get(path).param("before", cursor).with(user(admin)))
+        .andExpect(jsonPath("$.data.items[0].consumerNumber").value(number));
+    var bytes =
+        mvc.perform(get(path + "/excel").with(user(admin)))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    try (var book =
+        org.apache.poi.ss.usermodel.WorkbookFactory.create(
+            new java.io.ByteArrayInputStream(bytes))) {
+      assertThat(book.getSheetAt(0).getRow(51).getCell(2).getStringCellValue()).isEqualTo(number);
+    }
   }
 
   @Test

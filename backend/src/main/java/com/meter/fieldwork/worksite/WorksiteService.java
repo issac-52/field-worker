@@ -65,6 +65,15 @@ public class WorksiteService {
 
   public Map<String, Object> page(
       Filter filter, int requestedPage, int size, boolean admin, Long actor) {
+    return loadPage(filter, requestedPage, size, admin, actor, false);
+  }
+
+  public Map<String, Object> exportPage(Filter filter, int page, int size, long actor) {
+    return loadPage(filter, page, size, true, actor, true);
+  }
+
+  private Map<String, Object> loadPage(
+      Filter filter, int requestedPage, int size, boolean admin, Long actor, boolean exporting) {
     if (requestedPage < 1 || size < 1 || size > 100) throw new IllegalArgumentException();
     var params = new HashMap<String, Object>();
     String where = where(filter, params, actor);
@@ -87,12 +96,27 @@ public class WorksiteService {
     var ids = rows.stream().map(row -> ((Number) row.get("id")).longValue()).toList();
     var selected = Map.of("ids", ids);
     var photoCounts = new HashMap<Long, Integer>();
-    for (var row :
-        db.queryForList(
-            "select site_id,count(*) as count from photos where site_id in (:ids) group by site_id",
-            selected))
-      photoCounts.put(
-          ((Number) row.get("site_id")).longValue(), ((Number) row.get("count")).intValue());
+    if (!exporting)
+      for (var row :
+          db.queryForList(
+              "select site_id,count(*) as count from photos where site_id in (:ids) group by"
+                  + " site_id",
+              selected))
+        photoCounts.put(
+            ((Number) row.get("site_id")).longValue(), ((Number) row.get("count")).intValue());
+    var slots = new HashMap<Long, List<String>>();
+    if (exporting) {
+      for (var photo :
+          db.queryForList(
+              "select site_id,slot from photos where site_id in (:ids) order by site_id,case slot"
+                  + " when 'OVERVIEW' then 1 when 'START_CLOSEUP' then 2 when 'END_CLOSEUP' then 3"
+                  + " when 'TEMPORARY' then 4 when 'EXTRA_1' then 5 else 6 end",
+              selected))
+        slots
+            .computeIfAbsent(
+                ((Number) photo.get("site_id")).longValue(), ignored -> new ArrayList<>())
+            .add((String) photo.get("slot"));
+    }
     var inspections = new HashMap<Long, List<Map<String, Object>>>();
     for (var row :
         db.queryForList(
@@ -108,8 +132,11 @@ public class WorksiteService {
                 row -> {
                   long id = ((Number) row.get("id")).longValue();
                   var item = basicFields(row);
-                  item.remove("note");
-                  item.put("photoCount", photoCounts.getOrDefault(id, 0));
+                  if (exporting) item.put("photoSlots", slots.getOrDefault(id, List.of()));
+                  else {
+                    item.remove("note");
+                    item.put("photoCount", photoCounts.getOrDefault(id, 0));
+                  }
                   applyInspections(item, inspections.getOrDefault(id, List.of()), admin);
                   return item;
                 })
@@ -190,12 +217,15 @@ public class WorksiteService {
     var site = basicFields(row);
     var photos =
         db.queryForList(
-            "select id,slot from photos where site_id=:id order by case slot when 'OVERVIEW' then 1"
-                + " when 'START_CLOSEUP' then 2 when 'END_CLOSEUP' then 3 when 'TEMPORARY' then 4"
-                + " when 'EXTRA_1' then 5 else 6 end",
+            "select id,slot,created_at as \"uploadedAt\",size_bytes as \"sizeBytes\",uploaded_by as"
+                + " \"uploadedBy\",sha256 from photos where site_id=:id order by case slot when"
+                + " 'OVERVIEW' then 1 when 'START_CLOSEUP' then 2 when 'END_CLOSEUP' then 3 when"
+                + " 'TEMPORARY' then 4 when 'EXTRA_1' then 5 else 6 end",
             Map.of("id", id));
-    for (var photo : photos)
+    for (var photo : photos) {
+      photo.put("uploadedAt", ((java.sql.Timestamp) photo.get("uploadedAt")).toInstant());
       photo.put("url", "/api/sites/" + id + "/photos/" + photo.get("id") + "/content");
+    }
     site.put("photos", photos);
     applyInspections(
         site,
@@ -249,6 +279,8 @@ public class WorksiteService {
             condition.label,
             "description",
             condition == SpecialCondition.OTHER ? row.get("special_description") : ""));
+    var changed = (java.sql.Timestamp) row.get("photos_updated_at");
+    site.put("photosUpdatedAt", changed == null ? null : changed.toInstant());
     site.put("updatedAt", ((java.sql.Timestamp) row.get("updated_at")).toInstant());
     return site;
   }

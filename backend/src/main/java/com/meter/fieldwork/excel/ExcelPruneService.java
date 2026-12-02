@@ -276,6 +276,7 @@ public class ExcelPruneService {
     db.update(
         "insert into photo_deletions(object_key) select object_key from photos where site_id in"
             + " (select id from prune_targets) on conflict do nothing");
+    com.meter.fieldwork.photo.PhotoHistory.recordPrunedPhotos(db, actor);
     db.update("delete from photos where site_id in (select id from prune_targets)");
     db.update("delete from inspection_edits where site_id in (select id from prune_targets)");
     db.update(

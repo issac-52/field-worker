@@ -8,6 +8,7 @@ export const PAGE_TITLES = {
   admin: '관리자',
   fees: '작업비 관리',
   settlements: '정산 내역',
+  'photo-history': '사진 변경 이력',
   reports: '문서 출력',
   investigators: '조사자 관리',
 } as const;
@@ -17,6 +18,7 @@ export const ADMIN_PAGES: readonly Page[] = [
   'fees',
   'settlements',
   'reports',
+  'photo-history',
   'investigators',
 ];
 
