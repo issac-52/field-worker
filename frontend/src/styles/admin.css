@@ -470,3 +470,24 @@
     flex: 1 1 100%;
   }
 }
+
+.photo-history .panel-title {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.photo-history table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.photo-history th,
+.photo-history td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #dce5e5;
+  white-space: nowrap;
+}
+.photo-history th {
+  color: #36545b;
+  background: #f3f7f7;
+  font-size: 0.875rem;
+}

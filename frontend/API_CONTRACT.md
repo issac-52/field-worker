@@ -193,3 +193,7 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 `DELETE /api/sites/{id}/measurements/{phase}`에 `expectedUpdatedAt`을 전달한다. 관리자는 미확정 검침을, 조사자는 본인의 미확정 검침을 초기화할 수 있다. 해당 단계의 날짜와 지침을 삭제하고 이전 값은 검침 이력에 보관한다. 다른 단계와 사진은 유지된다. 조회 후 값이 바뀌었거나 정산이 확정된 경우 HTTP 409를 반환한다.
 
 관리자의 사진 ZIP 다운로드는 `GET /api/exports/photos/check`로 사진 존재 여부를 확인한 뒤 `GET /api/exports/photos`를 브라우저로 다운로드한다. 두 요청 모두 siteId, middleBlock, smallBlock, workDate, inspectionPhase 조건을 받는다. 검침일·단계는 수용가 선택 조건이며 해당 수용가에 등록된 모든 슬롯의 사진을 포함한다.
+
+## 관리자 사진 변경 이력
+
+`GET /api/admin/photo-history`는 최신 기록부터 50건씩 반환한다. 응답의 `nextCursor`가 있으면 다음 조회의 `before`에 사용한다. `GET /api/admin/photo-history/excel`은 전체 이력을 한국시간 XLSX로 내려준다. 두 API는 관리자 전용이다. 기능 배포 이후 등록·교체·삭제 및 엑셀 정리로 삭제한 사진을 기록한다.

@@ -82,6 +82,7 @@ public class PhotoService {
           type,
           bytes.length,
           actor);
+    PhotoHistory.record(db, replacing == null ? "ADD" : "REPLACE", actor, site, slot.name());
   }
 
   @Transactional
@@ -92,6 +93,7 @@ public class PhotoService {
     db.update(
         "insert into photo_deletions(object_key) values(?) on conflict do nothing",
         photo.get("object_key"));
+    PhotoHistory.record(db, "DELETE", actor, site, (String) photo.get("slot"));
     db.update("delete from photos where id=?", id);
   }
 

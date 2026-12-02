@@ -27,6 +27,13 @@ const CARDS = [
     Icon: Wallet,
   },
   {
+    page: 'photo-history',
+    label: '사진 변경 이력',
+    description: '등록·교체·삭제 기록과 엑셀 다운로드',
+    color: 'blue',
+    Icon: FileText,
+  },
+  {
     page: 'reports',
     label: '문서 출력',
     description: '한글 검침카드 · Excel 다운로드',
@@ -52,16 +59,23 @@ export function AdminPage() {
         </details>
       )}
       <div className="admin-grid">
-        {CARDS.map(({ page, label, description, color, Icon }) => (
-          <Button variant="ghost" className="admin-card" key={page} onClick={() => navigate(page)}>
-            <span className={`quick-icon ${color}`}>
-              <Icon size={24} />
-            </span>
-            <b>{label}</b>
-            <small>{description}</small>
-            <ArrowRight size={19} />
-          </Button>
-        ))}
+        {CARDS.filter((card) => !__MOCKS_ENABLED__ || card.page !== 'photo-history').map(
+          ({ page, label, description, color, Icon }) => (
+            <Button
+              variant="ghost"
+              className="admin-card"
+              key={page}
+              onClick={() => navigate(page)}
+            >
+              <span className={`quick-icon ${color}`}>
+                <Icon size={24} />
+              </span>
+              <b>{label}</b>
+              <small>{description}</small>
+              <ArrowRight size={19} />
+            </Button>
+          ),
+        )}
       </div>
       <section className="panel info-panel spaced">
         <div className="panel-title">

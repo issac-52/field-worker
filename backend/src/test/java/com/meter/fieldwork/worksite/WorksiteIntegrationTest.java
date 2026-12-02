@@ -649,10 +649,94 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
     mvc.perform(get("/api/sites/" + site + "/photos/" + photo + "/content").with(user(actor)))
         .andExpect(status().isOk())
         .andExpect(content().contentType("image/png"));
+    mvc.perform(
+            multipart(
+                    org.springframework.http.HttpMethod.PUT,
+                    "/api/sites/" + site + "/photos/" + photo)
+                .file(seventh)
+                .with(user(actor))
+                .with(csrf()))
+        .andExpect(status().isOk());
     mvc.perform(delete("/api/sites/" + site + "/photos/" + photo).with(user(actor)).with(csrf()))
         .andExpect(status().isOk());
     mvc.perform(get("/api/sites/" + site).with(user(actor)))
         .andExpect(jsonPath("$.data.photos.length()").value(5));
+    assertThat(
+            jdbc.queryForList(
+                "select action from photo_history where site_id=? order by id", String.class, site))
+        .containsExactly("ADD", "ADD", "ADD", "ADD", "ADD", "ADD", "REPLACE", "DELETE");
+    String path = "/api/admin/photo-history";
+    mvc.perform(get(path).with(user(actor))).andExpect(status().isForbidden());
+    mvc.perform(get(path + "/excel").with(user(actor))).andExpect(status().isForbidden());
+    long adminId =
+        jdbc.queryForObject(
+            "insert into users(login_id,nickname,password,role,must_change_password)"
+                + " values(?,'Audit admin','unused','ADMIN',false) returning id",
+            Long.class,
+            UUID.randomUUID().toString());
+    var admin = new SessionUser(users.findById(adminId).orElseThrow());
+    mvc.perform(get(path).with(user(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items[0].action").value("삭제"))
+        .andExpect(jsonPath("$.data.items[0].consumerNumber").value(number));
+    var bytes =
+        mvc.perform(get(path + "/excel").with(user(admin)))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    try (var book =
+        org.apache.poi.ss.usermodel.WorkbookFactory.create(
+            new java.io.ByteArrayInputStream(bytes))) {
+      assertThat(book.getSheetAt(0).getRow(1).getCell(2).getStringCellValue()).isEqualTo(number);
+    }
+  }
+
+  @Test
+  void photoAuditCursorAndExcelIncludeEarlierPages() throws Exception {
+    long adminId =
+        jdbc.queryForObject(
+            "insert into users(login_id,nickname,password,role,must_change_password)"
+                + " values(?,'Audit admin','unused','ADMIN',false) returning id",
+            Long.class,
+            UUID.randomUUID().toString());
+    var admin = new SessionUser(users.findById(adminId).orElseThrow());
+    jdbc.update(
+        """
+        insert into photo_history(site_id,photo_id,slot,action,actor_id,actor_name,consumer_number)
+        select ?, n, 'TEMPORARY','ADD',?,'Audit admin',? from generate_series(1,51) n
+        """,
+        site,
+        adminId,
+        number);
+    String path = "/api/admin/photo-history";
+    mvc.perform(get(path).param("before", "0").with(user(admin)))
+        .andExpect(status().isBadRequest());
+    var result =
+        mvc.perform(get(path).with(user(admin)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(50))
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    String cursor =
+        new com.fasterxml.jackson.databind.ObjectMapper()
+            .readTree(result)
+            .at("/data/nextCursor")
+            .asText();
+    mvc.perform(get(path).param("before", cursor).with(user(admin)))
+        .andExpect(jsonPath("$.data.items[0].consumerNumber").value(number));
+    var bytes =
+        mvc.perform(get(path + "/excel").with(user(admin)))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    try (var book =
+        org.apache.poi.ss.usermodel.WorkbookFactory.create(
+            new java.io.ByteArrayInputStream(bytes))) {
+      assertThat(book.getSheetAt(0).getRow(51).getCell(2).getStringCellValue()).isEqualTo(number);
+    }
   }
 
   @Test

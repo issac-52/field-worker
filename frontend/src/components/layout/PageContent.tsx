@@ -8,6 +8,7 @@ import { SiteDetailPage } from '../../pages/SiteDetailPage';
 import { AdminPage } from '../../pages/AdminPage';
 import { FeesPage } from '../../pages/FeesPage';
 import { SettlementsPage } from '../../pages/SettlementsPage';
+import { PhotoHistoryPage } from '../../pages/PhotoHistoryPage';
 import { ReportsPage } from '../../pages/ReportsPage';
 import { InvestigatorPage } from '../../pages/InvestigatorPage';
 
@@ -28,6 +29,12 @@ function CurrentPage() {
       return <FeesPage />;
     case 'settlements':
       return <SettlementsPage />;
+    case 'photo-history':
+      return __MOCKS_ENABLED__ ? (
+        <p className="empty">사진 변경 이력은 운영 앱에서 조회할 수 있습니다.</p>
+      ) : (
+        <PhotoHistoryPage />
+      );
     case 'reports':
       return <ReportsPage />;
     case 'investigators':
@@ -49,7 +56,9 @@ export function PageContent() {
     );
   return (
     <>
-      {!['detail', 'investigators', 'sites', 'map'].includes(page) && <BlockFilters />}
+      {!['detail', 'investigators', 'photo-history', 'sites', 'map'].includes(page) && (
+        <BlockFilters />
+      )}
       {error ? (
         <section className="panel admin-pad" role="alert">
           <p>{error.message}</p>
