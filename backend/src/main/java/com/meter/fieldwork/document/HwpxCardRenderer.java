@@ -19,7 +19,7 @@ import org.w3c.dom.*;
 
 @Component
 public class HwpxCardRenderer {
-  public static final String VERSION = "card-4";
+  public static final String VERSION = "card-5";
   static final String HP = "http://www.hancom.co.kr/hwpml/2011/paragraph";
   static final String HC = "http://www.hancom.co.kr/hwpml/2011/core";
   private static final String HH = "http://www.hancom.co.kr/hwpml/2011/head";
@@ -118,8 +118,8 @@ public class HwpxCardRenderer {
     Element items =
         (Element)
             manifest.getElementsByTagNameNS("http://www.idpf.org/2007/opf/", "manifest").item(0);
-    String[] slots = {"OVERVIEW", "START_CLOSEUP", "END_CLOSEUP"},
-        addresses = {"10:4", "12:0", "12:4"};
+    String[] slots = {"OVERVIEW", "START_CLOSEUP", "END_CLOSEUP", "EXTRA_1", "EXTRA_2"},
+        addresses = {"10:4", "12:0", "12:4", "14:0", "14:4"};
     for (int i = 0; i < slots.length; i++) {
       Element cell = cells.get(addresses[i]);
       text(cell, "");

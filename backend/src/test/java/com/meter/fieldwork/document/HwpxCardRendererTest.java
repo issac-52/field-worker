@@ -57,6 +57,43 @@ class HwpxCardRendererTest {
     }
   }
 
+  @Test
+  void matchesReplacementPhotoLayoutAndKeepsLocationMapEmpty() throws Exception {
+    var source = new java.io.ByteArrayOutputStream();
+    javax.imageio.ImageIO.write(
+        new BufferedImage(32, 24, BufferedImage.TYPE_INT_RGB), "png", source);
+    var photos = new java.util.LinkedHashMap<String, byte[]>();
+    for (String slot :
+        new String[] {
+          "OVERVIEW", "START_CLOSEUP", "END_CLOSEUP", "TEMPORARY", "EXTRA_1", "EXTRA_2"
+        }) photos.put(slot, source.toByteArray());
+    var snapshot = new com.fasterxml.jackson.databind.ObjectMapper().readTree("{\"site\":{}}");
+    var rendered = new HwpxCardRenderer().render(snapshot, "Fictional survey", photos);
+    try (var zip = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(rendered))) {
+      for (java.util.zip.ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
+        if (!entry.getName().equals("Contents/section0.xml")) continue;
+        var doc = HwpxCardRenderer.xml(zip.readAllBytes());
+        var table =
+            (org.w3c.dom.Element) doc.getElementsByTagNameNS(HwpxCardRenderer.HP, "tbl").item(0);
+        assertThat(table.getAttribute("rowCnt")).isEqualTo("15");
+        assertThat(cell(doc, "13", "0").getTextContent()).isEqualTo("계량기교체 (전)");
+        assertThat(cell(doc, "13", "4").getTextContent()).isEqualTo("계량기교체 (후)");
+        assertThat(doc.getElementsByTagNameNS(HwpxCardRenderer.HP, "pic").getLength()).isEqualTo(5);
+        assertThat(
+                cell(doc, "10", "0").getElementsByTagNameNS(HwpxCardRenderer.HP, "pic").getLength())
+            .isZero();
+        for (String column : new String[] {"0", "4"})
+          assertThat(
+                  cell(doc, "14", column)
+                      .getElementsByTagNameNS(HwpxCardRenderer.HP, "pic")
+                      .getLength())
+              .isEqualTo(1);
+        return;
+      }
+      throw new AssertionError("Missing HWPX card section");
+    }
+  }
+
   private static org.w3c.dom.Element cell(org.w3c.dom.Document doc, String row, String column) {
     var table =
         (org.w3c.dom.Element) doc.getElementsByTagNameNS(HwpxCardRenderer.HP, "tbl").item(0);
