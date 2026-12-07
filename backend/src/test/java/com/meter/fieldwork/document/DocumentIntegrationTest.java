@@ -328,6 +328,8 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
     photos.upload(site, PhotoService.Slot.OVERVIEW, out.toByteArray(), actor, null, true);
     photos.upload(site, PhotoService.Slot.START_CLOSEUP, out.toByteArray(), actor, null, true);
     photos.upload(site, PhotoService.Slot.END_CLOSEUP, out.toByteArray(), actor, null, true);
+    photos.upload(site, PhotoService.Slot.EXTRA_1, out.toByteArray(), actor, null, true);
+    photos.upload(site, PhotoService.Slot.EXTRA_2, out.toByteArray(), actor, null, true);
     db.update(
         "insert into inspections(site_id,phase,inspection_date,reading,worker_id,fee)"
             + " values(?,'START','2026-11-01',100,?,0),(?,'END','2027-11-01',125,?,0)",
@@ -348,9 +350,9 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
         .contains("가상 성명 &amp; &lt;테스트&gt;", "125 ㎥", "100 ㎥", "25 ㎥")
         .doesNotContain("OO군", "0.000 ㎥");
     assertThat(entries.keySet().stream().filter(n -> n.startsWith("BinData/")).count())
-        .isEqualTo(3);
+        .isEqualTo(5);
     var doc = HwpxCardRenderer.xml(entries.get("Contents/section0.xml"));
-    assertThat(doc.getElementsByTagNameNS(HwpxCardRenderer.HP, "pic").getLength()).isEqualTo(3);
+    assertThat(doc.getElementsByTagNameNS(HwpxCardRenderer.HP, "pic").getLength()).isEqualTo(5);
     // Verify that an independent HWPX reader accepts the generated package.
     Path path = Files.createTempFile("fictional-card-", ".hwpx");
     try {
@@ -372,7 +374,7 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
         .isEqualTo(1);
     var photo =
         db.queryForMap(
-            "select id,object_key from photos where site_id=? and slot='OVERVIEW'", site);
+            "select id,object_key from photos where site_id=? and slot='EXTRA_1'", site);
     String key = (String) photo.get("object_key");
     photos.delete(site, ((Number) photo.get("id")).longValue(), actor, true);
     assertThat(storage.get(key)).isNotEmpty(); // Deletion is queued, not synchronous.
@@ -392,7 +394,7 @@ class DocumentIntegrationTest extends PostgresIntegrationTest {
     service.tick();
     byte[] newCard = unzip(service.download(changed, 1, actor)).values().iterator().next();
     assertThat(unzip(newCard).keySet().stream().filter(n -> n.startsWith("BinData/")).count())
-        .isEqualTo(2);
+        .isEqualTo(4);
   }
 
   @Test
