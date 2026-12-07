@@ -742,6 +742,8 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
     mvc.perform(get(path).with(user(admin)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.items[0].action").value("삭제"))
+        .andExpect(jsonPath("$.data.items[2].slot").value("계량기 교체 후"))
+        .andExpect(jsonPath("$.data.items[3].slot").value("계량기 교체 전"))
         .andExpect(jsonPath("$.data.items[0].consumerNumber").value(number));
     var bytes =
         mvc.perform(get(path + "/excel").with(user(admin)))

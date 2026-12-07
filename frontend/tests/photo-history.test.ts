@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it } from 'vitest';
+import { PHOTO_LABEL } from '../src/types';
 import { ADMIN_PAGES } from '../src/hooks/useHashRoute';
 import { PhotoHistoryPage } from '../src/pages/PhotoHistoryPage';
 
@@ -42,4 +43,9 @@ it('exposes an admin route, displays an audit entry and exports all pages', () =
   ])
     expect(html).toContain(value);
   client.clear();
+});
+
+it('labels the existing replacement photo slots in order', () => {
+  expect(PHOTO_LABEL.EXTRA_1).toBe('계량기 교체 전');
+  expect(PHOTO_LABEL.EXTRA_2).toBe('계량기 교체 후');
 });

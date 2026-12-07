@@ -7,42 +7,6 @@
   margin: 10px;
   font-size: 12px;
 }
-.map-phase-filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0;
-  font-size: 12px;
-}
-.map-filter-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 8px 0;
-}
-.map-filter-bar .map-phase-filter,
-.map-filter-bar .filters {
-  margin: 0;
-}
-.map-filter-bar .filters {
-  gap: 4px;
-}
-.map-filter-bar .filters button {
-  padding: 8px 10px;
-  min-height: 36px;
-  font-size: 12px;
-}
-.map-phase-filter select {
-  min-height: 36px;
-  padding: 5px 8px;
-  border: 1px solid #cadbd5;
-  border-radius: 8px;
-  background: white;
-  font-size: 16px;
-  max-width: 100%;
-}
 .map-canvas-wrap {
   position: relative;
 }

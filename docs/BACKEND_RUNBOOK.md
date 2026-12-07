@@ -66,6 +66,8 @@ JSON 응답은 `success/code/message/data`다. 로그인만 form-urlencoded를 �
 | 사진 | POST `/api/sites/{id}/photos` | multipart `file`, `slot` |
 | 사진 교체/삭제 | PUT/DELETE `/api/sites/{id}/photos/{photoId}` | 업로더 또는 ADMIN; PUT은 multipart `file` |
 | 사진 조회 | GET `/api/sites/{id}/photos/{photoId}/content` | 인증; 비공개 원본 프록시 |
+| 사진 이력 | GET `/api/admin/photo-history`, `/api/admin/photo-history/excel`, `/api/photo-events` | ADMIN; 관리자 목록·엑셀 및 외부 동기화 |
+| 지도 | GET `/api/map-sites`, `/api/map-clusters` | 인증; 화면 영역 내 마커와 집계 |
 | 단가 | GET/POST `/api/fee-rules`, PATCH `/api/fee-rules/{id}` | ADMIN |
 | 정산 | GET `/api/settlements` | ADMIN; 전체 필터 범위 집계 |
 | 본인 실적 | GET `/api/my-settlements` | 본인만, 금액 제외 |
@@ -74,7 +76,7 @@ JSON 응답은 `success/code/message/data`다. 로그인만 form-urlencoded를 �
 | Excel | GET `/api/exports/sites.xlsx` | ADMIN; 실제 XLSX 스트리밍 |
 | 기존 Export 계약 | GET `/api/exports/sites` | ADMIN; 기존 PageResponse와 photoSlots |
 
-목록/요약 필터는 `middleBlockId`, `smallBlockId`, `q`, `status=TODO|IN_PROGRESS|DONE`. END 단독 등록도 기존 프론트 상태 규칙에 따라 DONE이다. 지도는 같은 페이지의 nullable 좌표를 사용한다. 전체 2만 건 무조건 반환이나 좌표 임의 생성은 하지 않는다. 별도 bounds/클러스터 API와 외부 지오코딩은 미구현이다.
+목록·요약은 블록, 검색어(`q`), 상태, 내 작업(`ownWork`), 검침일(`workDate`), 시작 사진 누락(`missingStartPhotos`), 특이사항(`specialCondition`) 조건을 받는다. START 기록과 원경·시작 근경 사진이 모두 있으면 시작검침완료이며 END 기록이 있으면 검침완료다. 지도는 현재 화면 영역의 좌표를 별도로 조회한다. 주소 변환과 지도 조회 조건은 [지도 API 변경 기록](../frontend/API_CONTRACT.md#지도-영역-조회-2026-11-09)을 참고한다.
 
 정산 필터는 중/소블록, workerId, phase, startDate/endDate(양끝 포함), page/pageSize. 확정 시 날짜·금액을 별도 스냅샷으로 보존하므로 이후 검침 정정으로 정산 기간/금액이 바뀌지 않는다. 검침 내용 정정과 단가 설정은 분리된다. 취소·재개방은 제공하지 않는다.
 
@@ -86,15 +88,11 @@ curl -b cookies.txt -H "X-CSRF-TOKEN: $CSRF_TOKEN" \
   -F 'file=@/private/path/input.xlsx' http://localhost:8080/api/admin/imports
 ```
 
-- 첨부 최종 파일의 2행 C/D/E 기본정보 헤더를 검증한다. 월별 M:AW 영역은 헤더와 값 모두 무시한다. 다른 레이아웃은 조용히 잘못 매핑하지 않고 거부한다.
-- 모든 시트를 파일 순서로 처리한다. 각 시트는 같은 헤더/레이아웃을 가져야 한다.
-- 500행 배치, 최대50,000행, 파일50MB. 전체 Import는 한 트랜잭션이다.
-- 수용가번호는 표시 문자열 그대로 보존한다. 파일 안 최초 행 우선, DB 기존 값 유지, UNIQUE + ON CONFLICT로 동시 중복 방어.
-- 빈 번호는 INVALID_CONSUMER_NUMBER, 파일 중복은 DUPLICATE_IN_FILE, DB 중복은 ALREADY_EXISTS.
-- `jobId/totalRows/inserted/duplicateInFile/alreadyExists/invalid/skippedRows`를 반환한다. 제외 행에 sheet/rowNumber/consumerNumber/reason/firstSheet/firstRowNumber 포함.
-- 파일 전체 오류/DB 장애는 롤백한다. 정상 행과 행 단위 중복/누락은 함께 처리한다. 재시도해도 기존 수용가를 덮어쓰지 않는다.
-- `reWriteBatchedInserts`를 켜지 않는다. 드라이버의 정확한 행별 갱신 건수를 중복 보고에 사용한다.
-- 원본 Excel 월별 자료는 저장하지 않는다. M:AW를 제외한 기본정보 원본 셀과 출처 시트·행만 보존한다. Excel 열 위치는 기존 양식을 유지한다. 수식 재계산은 하지 않으며 캐시된 표시값을 읽는다.
+- `format=FINAL`은 `@@@수용가 전수(검침조사)` 시트에서 3행 헤더를 사용한다. `LEGACY`는 2행 헤더를 사용하고 기존 M:AW 월별 자료를 무시한다. API 기본값은 `LEGACY`이며 관리자 화면 기본값은 `FINAL`이다.
+- `updateExisting=true`이면 기존 번호의 비어 있지 않은 기본정보를 반영한다. 빈 값만 채우려면 번호가 있는 파일을 `/api/admin/imports/repair`로 보낸다. `visibleOnly=true`는 XLSX에 숨겨진 행을 제외한다.
+- 업로드 한도는 파일 50MB, 최대 50,000행이다. 번호의 선행 0은 보존하고 파일 안의 중복 번호는 첫 행을 사용한다. 번호 없는 신규 행은 주소 중복과 누락을 검사한다.
+- 양식과 오류 코드, 삭제 미리보기는 [최종 Excel 양식](FINAL_EXCEL_IMPORT.md), [숨김 행 업로드와 삭제](VISIBLE_EXCEL_AND_PRUNE.md)를 참고한다.
+
 
 ## 사진과 R2
 
@@ -105,7 +103,7 @@ curl -b cookies.txt -H "X-CSRF-TOKEN: $CSRF_TOKEN" \
   -F slot=OVERVIEW -F file=@test.png http://localhost:8080/api/sites/1/photos
 ```
 
-prod는 local 저장 모드를 거부한다. 비공개 R2 버킷과 `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`를 외부에서 주입한다. 버킷을 공개하지 않는다. 원본 조회는 세션 인증된 API를 거친다.
+prod는 local 저장 모드를 거부한다. 비공개 R2 버킷과 `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`를 외부에서 주입한다. 버킷을 공개하지 않는다. 원본 조회는 세션 인증된 API를 거친다. 기존 사진 ID는 교체 후에도 유지되며 조건부 다운로드와 변경 이벤트를 지원한다. [사진 변경 이력 계약](../frontend/API_CONTRACT.md#관리자-사진-변경-이력)을 참고한다.
 
 교체/삭제 객체는 DB outbox에 기록하고 60초 간격으로 재시도한다. DB 롤백 시 새 객체는 보상 삭제한다. 프로세스가 업로드와 DB 커밋 사이에서 강제 종료되는 경우의 고아 객체 정기 대조는 아직 제공하지 않는다. 실제 R2 계정 연결은 이번 환경에서 검증하지 못했다.
 
