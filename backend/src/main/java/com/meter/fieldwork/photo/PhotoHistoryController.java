@@ -86,7 +86,7 @@ public class PhotoHistoryController {
           case action when 'ADD' then '등록' when 'REPLACE' then '교체' when 'DELETE' then '삭제' end action_label,
           case slot when 'OVERVIEW' then '원경사진' when 'START_CLOSEUP' then 'START 근경사진'
             when 'END_CLOSEUP' then 'END 근경사진' when 'TEMPORARY' then '임시용 사진'
-            when 'EXTRA_1' then '추가 사진 1' when 'EXTRA_2' then '추가 사진 2' else slot end slot_label
+            when 'EXTRA_1' then '계량기 교체 전' when 'EXTRA_2' then '계량기 교체 후' else slot end slot_label
         from photo_history h
         """
             + where

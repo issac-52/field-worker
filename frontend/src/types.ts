@@ -8,8 +8,8 @@ export const PHOTO_LABEL: Record<PhotoSlot, string> = {
   START_CLOSEUP: 'START 근경사진',
   END_CLOSEUP: 'END 근경사진',
   TEMPORARY: '임시용 사진',
-  EXTRA_1: '추가 사진 1',
-  EXTRA_2: '추가 사진 2',
+  EXTRA_1: '계량기 교체 전',
+  EXTRA_2: '계량기 교체 후',
 };
 export type SitePhoto = {
   uploadedAt?: string;
