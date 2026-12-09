@@ -138,3 +138,7 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 ### 외부 프로그램의 사진 동기화
 
 사진 목록, 변경 이벤트, 조건부 다운로드의 요청 및 응답 형식은 [사진 연동 API 계약](../docs/PHOTO_SYNC_API.md)을 따릅니다.
+
+## 호폐 방문 기록
+
+특이사항 API에서 `HOPE_REVISIT`(호폐 재방문)을 지원한다. `HOPE` 또는 `HOPE_REVISIT` 저장마다 로그인 계정과 서버 기록 시각을 이력에 남긴다. `GET /api/sites/{id}`의 `closedVisits`는 최신 20건을 `{id, code, actorId, actorName, recordedAt}`으로 반환한다. 검침 지침 없이 저장할 수 있다.

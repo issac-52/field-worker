@@ -13,9 +13,18 @@ import { NoteEditor } from '../components/inspection/NoteEditor';
 import { PhotoEditor } from '../components/inspection/PhotoEditor';
 import { formatDate, formatWon } from '../lib/format';
 import { LIVE_PHOTO_SLOTS, PHOTO_SLOTS } from '../types';
-import { highlightedCondition } from '../lib/specialCondition';
-import { specialConditionText } from '../lib/specialCondition';
+import {
+  highlightedCondition,
+  specialConditionText,
+  SPECIAL_CONDITIONS,
+} from '../lib/specialCondition';
 import type { Phase } from '../types';
+
+const VISIT_DATE = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  dateStyle: 'short',
+  timeStyle: 'short',
+});
 
 export function SiteDetailPage() {
   const { user, openOffline } = useSession();
@@ -141,6 +150,22 @@ export function SiteDetailPage() {
                 {specialConditionText(site.specialCondition) || '등록된 특이사항이 없습니다.'}
               </span>
             </p>
+            {!!site.closedVisits?.length && (
+              <details className="site-extra-info" open>
+                <summary>호폐 방문 기록 (최근 {site.closedVisits.length}건)</summary>
+                <ul className="closed-visit-list">
+                  {site.closedVisits.map((visit) => (
+                    <li key={visit.id}>
+                      <strong>{visit.actorName}</strong>
+                      <span>{SPECIAL_CONDITIONS[visit.code]}</span>
+                      <time dateTime={visit.recordedAt}>
+                        {VISIT_DATE.format(new Date(visit.recordedAt))}
+                      </time>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
           </section>
           {role === 'ADMIN' && !__MOCKS_ENABLED__ && (
             <HwpxDownloads key={site.id} siteId={site.id} />

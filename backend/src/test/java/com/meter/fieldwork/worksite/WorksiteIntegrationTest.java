@@ -443,6 +443,38 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   }
 
   @Test
+  void closedVisitsRecordEachActorWithoutCreatingAMeasurement() throws Exception {
+    long secondId =
+        jdbc.queryForObject(
+            """
+            insert into users(login_id,nickname,password,role,must_change_password)
+            values(?,'Fictional second visitor','unused','WORKER',false) returning id
+            """,
+            Long.class,
+            UUID.randomUUID().toString());
+    var second = new SessionUser(users.findById(secondId).orElseThrow());
+    String url = "/api/sites/" + site;
+    for (String code : java.util.List.of("HOPE", "HOPE_REVISIT", "HOPE_REVISIT", "NONE")) {
+      mvc.perform(
+              patch(url + "/special-condition")
+                  .with(user(code.equals("HOPE") ? actor : second))
+                  .with(csrf())
+                  .contentType("application/json")
+                  .content("{\"code\":\"" + code + "\"}"))
+          .andExpect(status().isOk());
+    }
+    mvc.perform(get(url).with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.closedVisits.length()").value(3))
+        .andExpect(jsonPath("$.data.closedVisits[0].code").value("HOPE_REVISIT"))
+        .andExpect(jsonPath("$.data.closedVisits[0].actorId").value(secondId))
+        .andExpect(jsonPath("$.data.closedVisits[0].actorName").value("Fictional second visitor"))
+        .andExpect(jsonPath("$.data.closedVisits[0].recordedAt").isString())
+        .andExpect(jsonPath("$.data.closedVisits[2].actorId").value(actor.id()))
+        .andExpect(jsonPath("$.data.inspections.START").doesNotExist());
+  }
+
+  @Test
   void conditionStoresOnlyOtherDescriptionAndPreservesLegacyNote() throws Exception {
     jdbc.update("update worksites set note='Legacy memo' where id=?", site);
     for (String code :
