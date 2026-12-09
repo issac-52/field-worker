@@ -20,16 +20,17 @@ export type SitePhoto = {
   slot: PhotoSlot;
   url: string;
 };
-export type ClosedVisit = {
+export type SiteVisit = {
   id: number;
-  code: 'HOPE' | 'HOPE_REVISIT';
+  code: 'HOPE' | 'HOPE_REVISIT' | 'LOCATION_UNKNOWN';
   actorId: number;
   actorName: string;
   recordedAt: string;
 };
 
 export type Site = {
-  closedVisits?: ClosedVisit[];
+  closedVisits?: SiteVisit[];
+  locationUnknownVisits?: SiteVisit[];
   photosUpdatedAt?: string | null;
   id: number;
   middleBlockId: string;

@@ -33,8 +33,15 @@ it('MSW uses the live condition rules and preserves legacy notes', async () => {
   expect(saved.note).toBe('Legacy memo');
   expect((await patch({ code: 'HOPE_REVISIT' })).status).toBe(200);
   expect((await patch({ code: 'HOPE_REVISIT' })).status).toBe(200);
+  expect((await patch({ code: 'LOCATION_UNKNOWN' })).status).toBe(200);
+  expect((await patch({ code: 'LOCATION_UNKNOWN' })).status).toBe(200);
   const detail = await fetch(`http://localhost/api/sites/${site.id}`);
-  const visits = (await detail.json()).data.closedVisits;
+  const data = (await detail.json()).data;
+  expect(data.locationUnknownVisits.map(({ code }: { code: string }) => code)).toEqual([
+    'LOCATION_UNKNOWN',
+    'LOCATION_UNKNOWN',
+  ]);
+  const visits = data.closedVisits;
   expect(visits.map(({ code }: { code: string }) => code)).toEqual([
     'HOPE_REVISIT',
     'HOPE_REVISIT',
