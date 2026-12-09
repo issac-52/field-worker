@@ -26,6 +26,77 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   String number;
 
   @Test
+  void adminRegistersSingleSiteUsingImportIdentityRules() throws Exception {
+    long adminId =
+        jdbc.queryForObject(
+            """
+            insert into users(login_id,nickname,password,role,must_change_password)
+            values(?,'Fictional registrar','unused','ADMIN',false) returning id
+            """,
+            Long.class,
+            UUID.randomUUID().toString());
+    var admin = new SessionUser(users.findById(adminId).orElseThrow());
+    String url = "/api/admin/sites";
+    String address = "Fictional new address " + UUID.randomUUID();
+    String body =
+        "{\"address\":\""
+            + address
+            + "\",\"consumerNumber\":\" "
+            + number
+            + "-new \",\"meterNumber\":\"000123\"}";
+    mvc.perform(
+            post(url).with(user(actor)).with(csrf()).contentType("application/json").content(body))
+        .andExpect(status().isForbidden());
+    mvc.perform(post(url).with(user(admin)).contentType("application/json").content(body))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            post(url).with(user(admin)).with(csrf()).contentType("application/json").content("{}"))
+        .andExpect(status().isBadRequest());
+    var result =
+        mvc.perform(
+                post(url)
+                    .with(user(admin))
+                    .with(csrf())
+                    .contentType("application/json")
+                    .content(body))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    long id =
+        new com.fasterxml.jackson.databind.ObjectMapper().readTree(result).at("/data/id").asLong();
+    mvc.perform(get("/api/sites/" + id).with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.consumerNumber").value(number + "-new"))
+        .andExpect(jsonPath("$.data.meterNo").value("000123"));
+    mvc.perform(
+            post(url).with(user(admin)).with(csrf()).contentType("application/json").content(body))
+        .andExpect(status().isConflict());
+    mvc.perform(
+            post(url)
+                .with(user(admin))
+                .with(csrf())
+                .contentType("application/json")
+                .content(
+                    "{\"address\":\"  " + address.replace("new address", "new  address") + "  \"}"))
+        .andExpect(status().isConflict());
+    mvc.perform(
+            post(url)
+                .with(user(admin))
+                .with(csrf())
+                .contentType("application/json")
+                .content("{\"address\":\"" + address + " annex\"}"))
+        .andExpect(status().isCreated());
+    assertThat(
+            jdbc.queryForObject(
+                "select j.created_by from worksites s join import_jobs j on s.import_job_id=j.id"
+                    + " where s.id=?",
+                Long.class,
+                id))
+        .isEqualTo(adminId);
+  }
+
+  @Test
   void resetsOnlyTheSelectedOpenInspectionAndPreservesHistory() throws Exception {
     jdbc.update(
         "insert into"
