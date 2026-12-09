@@ -1,3 +1,5 @@
+import { ConditionBadge } from './ConditionBadge';
+import { highlightedCondition } from '../lib/specialCondition';
 import { Badge } from './ui/badge';
 import type { Phase, InspectionStatusInput } from '../types';
 import { statusOf, isPhaseComplete } from '../types';
@@ -8,6 +10,8 @@ const STATUS_PRESENTATION = {
   TODO: { className: 'todo', label: '미처리' },
 };
 export function StatusBadge({ site, phase }: { site: InspectionStatusInput; phase?: Phase }) {
+  const exception = highlightedCondition(site.specialCondition?.code);
+  if (exception && !phase) return <ConditionBadge code={exception} />;
   if (phase)
     return (
       <Badge className={`status ${isPhaseComplete(site, phase) ? 'done' : 'pending'}`}>

@@ -146,3 +146,7 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 ## 관리자 수용가 신규 등록
 
 `POST /api/admin/sites`는 관리자 세션과 CSRF가 필요하다. JSON 입력에서 `address`는 필수이며, `consumerNumber`, `name`, `meterNumber`, `managementNumber`, `industry`, `middleBlock`, `smallBlock`은 선택이다. 신규 등록에 성공하면 HTTP 201과 `data.id`를 반환한다. 수용가번호 중복 또는 번호가 없는 상태에서 기존 주소와 일치하면 HTTP 409를 반환한다. 등록은 기존 수용가를 덮어쓰거나 삭제 전에 있던 사진·검침을 복원하지 않는다.
+
+## 현장 예외 집계
+
+호폐(HOPE), 호폐 재방문(HOPE_REVISIT), 위치불명(LOCATION_UNKNOWN), 조사제외(SURVEY_EXCLUDED)는 일반 상태 필터 TODO, IN_PROGRESS, DONE에 포함되지 않는다. 목록의 `specialCondition`으로 각 예외를 조회한다. `GET /api/site-summary`는 각 건수를 `data.exceptions`에 반환하며, 전체 수용가 수에는 예외가 포함된다. 홈에서 사용하는 `countDate`는 실제 검침 건수만 제한한다.

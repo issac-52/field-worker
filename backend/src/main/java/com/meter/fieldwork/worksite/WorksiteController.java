@@ -38,8 +38,13 @@ public class WorksiteController {
 
   @GetMapping("/api/site-summary")
   ApiResult<?> summary(
-      @ModelAttribute WorksiteService.Filter filter, @AuthenticationPrincipal SessionUser actor) {
-    return ApiResult.ok(sites.summary(filter, actor.id(), admin(actor)));
+      @ModelAttribute WorksiteService.Filter filter,
+      @RequestParam(required = false)
+          @org.springframework.format.annotation.DateTimeFormat(
+              iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+          java.time.LocalDate countDate,
+      @AuthenticationPrincipal SessionUser actor) {
+    return ApiResult.ok(sites.summary(filter, actor.id(), admin(actor), countDate));
   }
 
   public record Condition(SpecialCondition code, String description) {}

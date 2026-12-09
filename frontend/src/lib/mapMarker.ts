@@ -7,12 +7,12 @@ const states = {
   DONE: { label: '검침완료', className: 'complete', zIndex: 100 },
 };
 export function mapMarker(site: InspectionStatusInput) {
-  return mapMarkerForStatus(statusOf(site));
+  return mapMarkerForStatus(statusOf(site), site.specialCondition?.code);
 }
 export function mapMarkerForStatus(status: keyof typeof states, code?: string) {
   const state = states[status];
   const condition = highlightedCondition(code);
-  const label = condition ? state.label + ' · ' + SPECIAL_CONDITIONS[condition] : state.label;
+  const label = condition ? SPECIAL_CONDITIONS[condition] : state.label;
   return {
     label,
     zIndex: state.zIndex,

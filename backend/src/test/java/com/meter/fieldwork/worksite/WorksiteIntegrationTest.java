@@ -26,6 +26,57 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   String number;
 
   @Test
+  void fieldExceptionsHaveExclusiveDashboardCountsAndListFilters() throws Exception {
+    jdbc.update("update worksites set middle_block=? where id=?", number, site);
+    jdbc.update(
+        """
+        insert into worksites(consumer_number,middle_block,address,source_cells,source_sheet,source_row,import_job_id,special_condition)
+        select consumer_number || '-' || code,middle_block,address,'{}','Test',1,import_job_id,code
+        from worksites cross join unnest(array['HOPE','HOPE_REVISIT','LOCATION_UNKNOWN','SURVEY_EXCLUDED']) code
+        where id=?
+        """,
+        site);
+    jdbc.update(
+        """
+        insert into inspections(site_id,phase,inspection_date,reading,worker_id,fee)
+        select id,'END','2026-12-09',100,?,0 from worksites where middle_block=? and special_condition='SURVEY_EXCLUDED'
+        """,
+        actor.id(),
+        number);
+    mvc.perform(
+            get("/api/site-summary")
+                .param("middleBlockId", number)
+                .param("countDate", "2026-12-09")
+                .with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.total").value(5))
+        .andExpect(jsonPath("$.data.todo").value(1))
+        .andExpect(jsonPath("$.data.done").value(0))
+        .andExpect(jsonPath("$.data.endCount").value(1))
+        .andExpect(jsonPath("$.data.exceptions.HOPE").value(1))
+        .andExpect(jsonPath("$.data.exceptions.HOPE_REVISIT").value(1))
+        .andExpect(jsonPath("$.data.exceptions.LOCATION_UNKNOWN").value(1))
+        .andExpect(jsonPath("$.data.exceptions.SURVEY_EXCLUDED").value(1));
+    for (String state : java.util.List.of("TODO", "DONE", "IN_PROGRESS")) {
+      mvc.perform(
+              get("/api/sites")
+                  .param("middleBlockId", number)
+                  .param("status", state)
+                  .with(user(actor)))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.data.total").value(state.equals("TODO") ? 1 : 0));
+    }
+    mvc.perform(
+            get("/api/sites")
+                .param("middleBlockId", number)
+                .param("specialCondition", "SURVEY_EXCLUDED")
+                .with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.total").value(1))
+        .andExpect(jsonPath("$.data.items[0].inspections.END.reading").value(100));
+  }
+
+  @Test
   void adminRegistersSingleSiteUsingImportIdentityRules() throws Exception {
     long adminId =
         jdbc.queryForObject(

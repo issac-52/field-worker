@@ -30,6 +30,17 @@ public class WorksiteService {
           + HAS_START_PHOTOS
           + ")";
 
+  private static final List<String> EXCEPTION_CODES =
+      List.of("HOPE", "HOPE_REVISIT", "LOCATION_UNKNOWN", "SURVEY_EXCLUDED");
+  private static final String WORK_STATUS =
+      """
+      case when s.special_condition in (%s) then s.special_condition
+           when exists(select 1 from inspections i where i.site_id=s.id and i.phase='END') then 'DONE'
+           when %s then 'IN_PROGRESS'
+           else 'TODO' end
+      """
+          .formatted("'" + String.join("','", EXCEPTION_CODES) + "'", START_COMPLETE);
+
   private static final String SITE_QUERY =
       "select *, "
           + HAS_START_PHOTOS
@@ -168,16 +179,8 @@ public class WorksiteService {
     if (filter.status() != null) {
       if (!List.of("TODO", "IN_PROGRESS", "DONE").contains(filter.status()))
         throw new IllegalArgumentException();
-      String end = "exists(select 1 from inspections i where i.site_id=s.id and i.phase='END')";
-      String start = START_COMPLETE;
-      where
-          .append(" and ")
-          .append(
-              switch (filter.status()) {
-                case "DONE" -> end;
-                case "IN_PROGRESS" -> start + " and not " + end;
-                default -> "not " + start + " and not " + end;
-              });
+      where.append(" and (").append(WORK_STATUS).append(")=:status");
+      params.put("status", filter.status());
     }
     if (Boolean.TRUE.equals(filter.missingStartPhotos())) {
       where.append(
@@ -327,12 +330,31 @@ public class WorksiteService {
   }
 
   public Map<String, Object> summary(Filter filter, long actor, boolean admin) {
+    return summary(filter, actor, admin, null);
+  }
+
+  public Map<String, Object> summary(
+      Filter filter, long actor, boolean admin, LocalDate countDate) {
     var params = new HashMap<String, Object>();
     String where = where(filter, params, actor);
-    long total =
-        db.queryForObject("select count(*) from worksites s where " + where, params, Long.class);
-    String inspectionWhere =
-        where + (filter.workDate() == null ? "" : " and i.inspection_date=:workDate");
+    var totals = new HashMap<String, Long>();
+    for (var row :
+        db.queryForList(
+            "select "
+                + WORK_STATUS
+                + " as status,count(*) as count from worksites s where "
+                + where
+                + " group by 1",
+            params))
+      totals.put((String) row.get("status"), ((Number) row.get("count")).longValue());
+    var exceptions = new LinkedHashMap<String, Long>();
+    for (String code : EXCEPTION_CODES) exceptions.put(code, totals.getOrDefault(code, 0L));
+    LocalDate inspectionDate = countDate != null ? countDate : filter.workDate();
+    String inspectionWhere = where;
+    if (inspectionDate != null) {
+      params.put("countDate", inspectionDate);
+      inspectionWhere += " and i.inspection_date=:countDate";
+    }
     var counts =
         db.queryForMap(
             "select count(*) filter(where phase='START') as starts,count(*) filter(where"
@@ -341,23 +363,6 @@ public class WorksiteService {
                 + " from inspections i join worksites s on s.id=i.site_id where "
                 + inspectionWhere,
             withActor(params, actor));
-    long done =
-        db.queryForObject(
-            "select count(*) from worksites s where "
-                + where
-                + " and exists(select 1 from inspections i where i.site_id=s.id and phase='END')",
-            params,
-            Long.class);
-    long progress =
-        db.queryForObject(
-            "select count(*) from worksites s where "
-                + where
-                + " and "
-                + START_COMPLETE
-                + " and not exists(select 1 from inspections i where i.site_id=s.id and"
-                + " phase='END')",
-            params,
-            Long.class);
     var workers =
         admin
             ? db.queryForList(
@@ -370,13 +375,15 @@ public class WorksiteService {
             : List.of();
     return Map.of(
         "total",
-        total,
+        totals.values().stream().mapToLong(Long::longValue).sum(),
         "done",
-        done,
+        totals.getOrDefault("DONE", 0L),
         "progress",
-        progress,
+        totals.getOrDefault("IN_PROGRESS", 0L),
         "todo",
-        total - done - progress,
+        totals.getOrDefault("TODO", 0L),
+        "exceptions",
+        exceptions,
         "startCount",
         counts.get("starts"),
         "endCount",

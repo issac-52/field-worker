@@ -19,7 +19,7 @@ export const siteApi = {
   blocks: (signal?: AbortSignal) => call<Block[]>('/blocks', { signal }),
   sites: (params: SiteFilter & PageRequest = {}, signal?: AbortSignal) =>
     call<PageResponse<SiteListItem>>('/sites' + query(params), { signal }),
-  summary: (params: SiteFilter = {}, signal?: AbortSignal) =>
+  summary: (params: SiteFilter & { countDate?: string } = {}, signal?: AbortSignal) =>
     call<SiteSummary>('/site-summary' + query(params), { signal }),
   site: (id: number, signal?: AbortSignal) => call<Site>(`/sites/${id}`, { signal }),
   createSite: (body: {

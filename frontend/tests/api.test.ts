@@ -338,3 +338,26 @@ describe('api regression', () => {
     }
   });
 });
+
+it('groups field exceptions separately from pending and completed inspections', async () => {
+  const { filterSites, summarize } = await import('../src/mocks/queries');
+  const codes = ['HOPE', 'HOPE_REVISIT', 'LOCATION_UNKNOWN', 'SURVEY_EXCLUDED'];
+  const exceptionSites = codes.map((code, index) => ({
+    ...store.sites[index],
+    specialCondition: { code, label: code, description: '' },
+  }));
+  const pending = { ...store.sites[5], inspections: {}, photos: [], specialCondition: undefined };
+  const sites = [...exceptionSites, pending];
+  expect(filterSites(sites, new URLSearchParams('status=TODO'))).toEqual([pending]);
+  expect(filterSites(sites, new URLSearchParams('status=DONE'))).toEqual([]);
+  expect(filterSites(sites, new URLSearchParams('specialCondition=HOPE_REVISIT'))).toEqual([
+    exceptionSites[1],
+  ]);
+  expect(summarize(sites, false)).toMatchObject({
+    total: 5,
+    todo: 1,
+    progress: 0,
+    done: 0,
+    exceptions: Object.fromEntries(codes.map((code) => [code, 1])),
+  });
+});

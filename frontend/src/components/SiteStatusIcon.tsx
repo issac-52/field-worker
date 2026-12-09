@@ -1,6 +1,7 @@
-import { Check, Circle, CircleDashed } from 'lucide-react';
+import { CircleAlert, Check, Circle, CircleDashed } from 'lucide-react';
 import type { Phase, InspectionStatusInput } from '../types';
 import { isPhaseComplete, statusOf } from '../types';
+import { highlightedCondition, SPECIAL_CONDITIONS } from '../lib/specialCondition';
 
 const states = {
   TODO: { label: '미처리', className: 'pending', Icon: CircleDashed },
@@ -21,6 +22,20 @@ function StatusIcon({ state, label }: { state: keyof typeof states; label?: stri
   );
 }
 export function SiteStatusIcon({ site, phase }: { site: InspectionStatusInput; phase?: Phase }) {
+  const exception = highlightedCondition(site.specialCondition?.code);
+  if (exception) {
+    return (
+      <span
+        className="site-status-icon site-status-exception"
+        data-condition={exception}
+        role="img"
+        aria-label={SPECIAL_CONDITIONS[exception]}
+        title={SPECIAL_CONDITIONS[exception]}
+      >
+        <CircleAlert size={17} aria-hidden="true" />
+      </span>
+    );
+  }
   if (phase) {
     const complete = isPhaseComplete(site, phase);
     return (

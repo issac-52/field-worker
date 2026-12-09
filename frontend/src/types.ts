@@ -102,7 +102,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
   END: '종료 검침',
 };
 export type InspectionStatusInput = Pick<Site, 'inspections'> &
-  Partial<Pick<Site, 'photos' | 'hasStartPhotos'>>;
+  Partial<Pick<Site, 'photos' | 'hasStartPhotos' | 'specialCondition'>>;
 export function hasRequiredStartPhotos(photos: SitePhoto[]) {
   return (['OVERVIEW', 'START_CLOSEUP'] as const).every((slot) =>
     photos.some((photo) => photo.slot === slot),
@@ -168,6 +168,7 @@ export type SiteSummary = {
   done: number;
   progress: number;
   todo: number;
+  exceptions?: Record<string, number>;
   startCount: number;
   endCount: number;
   ownStartCount: number;
