@@ -2,7 +2,7 @@ import { BlockFilters } from './BlockFilters';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Search, X } from 'lucide-react';
-import { SPECIAL_CONDITIONS } from '../lib/specialCondition';
+import { highlightedCondition, SPECIAL_CONDITIONS } from '../lib/specialCondition';
 import { useRef } from 'react';
 import { useWork } from '../context/work';
 
@@ -76,7 +76,11 @@ export function SiteSearch() {
               className={filter === status ? 'selected' : ''}
               aria-pressed={filter === status}
               aria-label={status}
-              onClick={() => setFilter(status)}
+              onClick={() => {
+                setFilter(status);
+                if (status !== '전체' && highlightedCondition(specialCondition))
+                  setSpecialCondition('');
+              }}
             >
               {status === '시작검침완료' ? '시작 완료' : status}
             </Button>
@@ -89,7 +93,13 @@ export function SiteSearch() {
           </label>
           <label>
             특이사항
-            <select value={specialCondition} onChange={(e) => setSpecialCondition(e.target.value)}>
+            <select
+              value={specialCondition}
+              onChange={(e) => {
+                setSpecialCondition(e.target.value);
+                if (highlightedCondition(e.target.value)) setFilter('전체');
+              }}
+            >
               <option value="">전체</option>
               {Object.entries(SPECIAL_CONDITIONS).map(([code, label]) => (
                 <option key={code} value={code}>

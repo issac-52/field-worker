@@ -43,9 +43,17 @@ export function useWorkData({
     queryKey: ['users', role],
     queryFn: ({ signal }) => api.users(signal),
   });
+  const summaryFilter =
+    page === 'home'
+      ? {
+          middleBlockId: siteFilter.middleBlockId,
+          smallBlockId: siteFilter.smallBlockId,
+          countDate: siteFilter.workDate,
+        }
+      : siteFilter;
   const summary = useQuery({
-    queryKey: ['summary', role, siteFilter],
-    queryFn: ({ signal }) => api.summary(siteFilter, signal),
+    queryKey: ['summary', role, summaryFilter],
+    queryFn: ({ signal }) => api.summary(summaryFilter, signal),
     enabled: summaryEnabled,
   });
   const sites = useQuery({

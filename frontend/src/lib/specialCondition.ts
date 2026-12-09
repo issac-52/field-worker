@@ -11,13 +11,15 @@ export const SPECIAL_CONDITIONS = {
   OTHER: '기타',
 } as const;
 
+export const EXCEPTION_CONDITIONS = [
+  'HOPE',
+  'HOPE_REVISIT',
+  'LOCATION_UNKNOWN',
+  'SURVEY_EXCLUDED',
+] as const;
+
 export function highlightedCondition(code?: string) {
-  return code === 'HOPE' ||
-    code === 'HOPE_REVISIT' ||
-    code === 'LOCATION_UNKNOWN' ||
-    code === 'SURVEY_EXCLUDED'
-    ? code
-    : undefined;
+  return EXCEPTION_CONDITIONS.find((condition) => condition === code);
 }
 
 export function specialConditionText(condition: Site['specialCondition']) {

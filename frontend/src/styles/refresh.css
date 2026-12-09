@@ -680,3 +680,7 @@ tbody tr:hover {
 .map-legend {
   flex-wrap: wrap;
 }
+
+.site-status-icon.site-status-exception {
+  color: var(--condition-ink);
+}

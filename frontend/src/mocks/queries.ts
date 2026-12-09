@@ -1,3 +1,4 @@
+import { highlightedCondition } from '../lib/specialCondition';
 import { statusOf, isPhaseComplete } from '../types';
 import type { PageResponse, Phase, Site, SiteSummary, SettlementRow } from '../types';
 
@@ -31,7 +32,7 @@ export function filterSites(sites: Site[], params: URLSearchParams, actor?: numb
             ))) &&
         (!middle || s.middleBlockId === middle) &&
         (!small || s.smallBlockId === small) &&
-        (!status || statusOf(s) === status) &&
+        (!status || (!highlightedCondition(s.specialCondition?.code) && statusOf(s) === status)) &&
         (!phase || !completion || isPhaseComplete(s, phase) === (completion === 'COMPLETED')) &&
         (!q ||
           [s.name, s.address, s.waterNo, s.managementNo, s.meterNo, s.zone].some((v) =>
@@ -64,11 +65,13 @@ export function paginate<T>(items: T[], params: URLSearchParams): PageResponse<T
 }
 
 export function summarize(sites: Site[], admin: boolean, date?: string | null): SiteSummary {
+  const exceptions: Record<string, number> = {};
   const result: SiteSummary = {
     total: sites.length,
     done: 0,
     progress: 0,
     todo: 0,
+    exceptions,
     startCount: 0,
     endCount: 0,
     ownStartCount: 0,
@@ -78,7 +81,9 @@ export function summarize(sites: Site[], admin: boolean, date?: string | null): 
   const workers = new Map<number, { workerId: number; startCount: number; endCount: number }>();
   for (const site of sites) {
     const status = statusOf(site);
-    result[status === 'DONE' ? 'done' : status === 'IN_PROGRESS' ? 'progress' : 'todo']++;
+    const condition = highlightedCondition(site.specialCondition?.code);
+    if (condition) exceptions[condition] = (exceptions[condition] ?? 0) + 1;
+    else result[status === 'DONE' ? 'done' : status === 'IN_PROGRESS' ? 'progress' : 'todo']++;
     for (const phase of ['START', 'END'] as const) {
       const m = site.inspections[phase];
       if (!m || (date && m.date !== date)) continue;

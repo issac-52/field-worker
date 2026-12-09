@@ -84,7 +84,8 @@ export const sitesHandlers = [
       summarize(
         filterSites(store.sites, new URL(request.url).searchParams, isAdmin(request) ? 1 : 11),
         isAdmin(request),
-        new URL(request.url).searchParams.get('workDate'),
+        new URL(request.url).searchParams.get('countDate') ??
+          new URL(request.url).searchParams.get('workDate'),
       ),
     ),
   ),
