@@ -14,9 +14,10 @@ import {
 } from 'lucide-react';
 import { useWork } from '../context/work';
 import { SiteList } from '../components/SiteList';
+import { EXCEPTION_CONDITIONS, SPECIAL_CONDITIONS } from '../lib/specialCondition';
 
 export function HomePage() {
-  const { role, summary, sites, openOwnSites, navigate, openSite, loading, homeDate, setHomeDate } =
+  const { role, summary, sites, openSiteList, navigate, openSite, loading, homeDate, setHomeDate } =
     useWork();
   const cards = [
     { label: '전체 수용가', value: summary.total, Icon: ClipboardList },
@@ -84,7 +85,7 @@ export function HomePage() {
                 variant="outline"
                 className="outline-btn"
                 disabled={loading}
-                onClick={() => openOwnSites(phase)}
+                onClick={() => openSiteList({ phase })}
               >
                 {label} <strong>{value}</strong>
                 <ArrowRight size={14} aria-hidden="true" />
@@ -111,9 +112,25 @@ export function HomePage() {
           </Card>
         ))}
       </div>
+      <section className="panel spaced exception-summary" aria-labelledby="exception-heading">
+        <h3 id="exception-heading">현장 예외</h3>
+        <div className="exception-summary-grid">
+          {EXCEPTION_CONDITIONS.map((code) => (
+            <Button
+              key={code}
+              variant="outline"
+              data-condition={code}
+              onClick={() => openSiteList({ condition: code })}
+            >
+              <span>{SPECIAL_CONDITIONS[code]}</span>
+              <strong>{(summary.exceptions?.[code] ?? 0).toLocaleString()}건</strong>
+            </Button>
+          ))}
+        </div>
+      </section>
       <section className="section-heading spaced">
         <h3 className="sr-only">검침 대상</h3>
-        <Button variant="ghost" className="text-btn" onClick={() => openOwnSites()}>
+        <Button variant="ghost" className="text-btn" onClick={() => openSiteList()}>
           전체보기
           <ArrowRight size={15} />
         </Button>

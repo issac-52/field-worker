@@ -42,11 +42,11 @@ export function useWorkController() {
   const [workDate, setWorkDate] = useState('');
   const [homeDate, setHomeDate] = useState('');
   const [specialCondition, setSpecialCondition] = useState('');
-  function openOwnSites(phase?: Phase) {
+  function openSiteList({ phase, condition }: { phase?: Phase; condition?: string } = {}) {
     listPosition.setPage(1);
     setOwnWork(phase);
-    setWorkDate(homeDate);
-    setSpecialCondition('');
+    setWorkDate(condition ? '' : homeDate);
+    setSpecialCondition(condition ?? '');
     setMissingStartPhotos(false);
     setFilter('전체');
     setQuery('');
@@ -147,7 +147,7 @@ export function useWorkController() {
     role,
     currentUserId,
     adminOnly: ADMIN_PAGES.includes(route.page),
-    openOwnSites,
+    openSiteList,
     workDate,
     setWorkDate,
     homeDate,

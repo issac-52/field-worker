@@ -96,11 +96,12 @@ describe('map without network', () => {
     };
     for (const [code, label] of [
       ['HOPE', '호폐'],
+      ['HOPE_REVISIT', '호폐 재방문'],
       ['LOCATION_UNKNOWN', '위치불명'],
       ['SURVEY_EXCLUDED', '조사제외'],
     ]) {
       const marker = mapMarkerForStatus('DONE', code);
-      expect(marker.label).toBe('검침완료 · ' + label);
+      expect(marker.label).toBe(label);
       expect(marker.content).toContain('data-condition="' + code + '"');
     }
     expect(mapMarker(started).label).toBe('미처리');
