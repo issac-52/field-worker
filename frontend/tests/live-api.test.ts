@@ -64,3 +64,32 @@ it('does not create an authentication refresh loop for anonymous me', async () =
   await expect(call('/me')).rejects.toMatchObject({ status: 401 });
   expect(dispatchEvent).not.toHaveBeenCalled();
 });
+
+it('posts a manual registration with CSRF and preserves leading zeroes', async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ success: true, data: { headerName: 'X-CSRF-TOKEN', token: 'test-token' } }),
+    )
+    .mockResolvedValueOnce(Response.json({ success: true, data: { id: 42 } }, { status: 201 }));
+  vi.stubGlobal('fetch', fetch);
+  const { siteApi } = await import('../src/api/sites');
+  const body = {
+    address: 'Fictional street',
+    consumerNumber: '000000000001',
+    meterNumber: '000123',
+    name: '',
+    managementNumber: '',
+    industry: '',
+    middleBlock: '',
+    smallBlock: '',
+  };
+  await expect(siteApi.createSite(body)).resolves.toEqual({ id: 42 });
+  expect(fetch.mock.calls[1][0]).toBe('/api/admin/sites');
+  expect(fetch.mock.calls[1][1]).toMatchObject({
+    method: 'POST',
+    body: JSON.stringify(body),
+    credentials: 'same-origin',
+  });
+  expect(fetch.mock.calls[1][1].headers.get('X-CSRF-TOKEN')).toBe('test-token');
+});

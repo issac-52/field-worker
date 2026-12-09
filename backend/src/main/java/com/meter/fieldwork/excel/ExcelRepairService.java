@@ -3,6 +3,7 @@ package com.meter.fieldwork.excel;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.meter.fieldwork.global.ApiException;
+import com.meter.fieldwork.worksite.WorksiteRegistrationLock;
 import java.io.InputStream;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -59,7 +60,7 @@ public class ExcelRepairService {
 
   @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public Result repair(InputStream stream, Long actor, boolean visibleOnly, ExcelFormat format) {
-    ExcelUploadLock.acquire(db);
+    WorksiteRegistrationLock.acquire(db);
     UUID job = UUID.randomUUID();
     db.update("insert into import_jobs(id,created_by) values(?,?)", job, actor);
     var seen = new HashSet<String>();

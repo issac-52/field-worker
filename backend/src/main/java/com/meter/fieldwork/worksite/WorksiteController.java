@@ -53,6 +53,15 @@ public class WorksiteController {
         sites.condition(id, actor.id(), body.code(), body.description(), admin(actor)));
   }
 
+  @PostMapping("/api/admin/sites")
+  org.springframework.http.ResponseEntity<ApiResult<?>> register(
+      @jakarta.validation.Valid @RequestBody WorksiteService.Registration body,
+      @AuthenticationPrincipal SessionUser actor) {
+    long id = sites.register(body, actor.id());
+    return org.springframework.http.ResponseEntity.created(java.net.URI.create("/api/sites/" + id))
+        .body(ApiResult.ok(java.util.Map.of("id", id)));
+  }
+
   public record ConsumerNumber(String consumerNumber) {}
 
   @PatchMapping("/api/admin/sites/{id}/consumer-number")

@@ -1,3 +1,4 @@
+import { WorksiteRegistration } from '../components/WorksiteRegistration';
 import { ImportPanel } from '../components/ImportPanel';
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -43,7 +44,8 @@ const CARDS = [
 ] as const;
 
 export function AdminPage() {
-  const { navigate, users, summary } = useWork();
+  const { navigate, users, summary, role } = useWork();
+  const [registrationOpen, setRegistrationOpen] = useState(false);
   const [showActive, setShowActive] = useState(true);
   const [showInactive, setShowInactive] = useState(true);
   const workers = users.filter(
@@ -52,6 +54,12 @@ export function AdminPage() {
   return (
     <>
       <h1 className="sr-only">관리자 메뉴</h1>
+      {role === 'ADMIN' && !__MOCKS_ENABLED__ && (
+        <div className="mb-3">
+          <Button onClick={() => setRegistrationOpen(true)}>수용가 신규 등록</Button>
+          {registrationOpen && <WorksiteRegistration onClose={() => setRegistrationOpen(false)} />}
+        </div>
+      )}
       {!__MOCKS_ENABLED__ && (
         <details className="admin-disclosure">
           <summary>수용가 Excel 등록</summary>
