@@ -396,8 +396,14 @@ public class WorksiteService {
         workers);
   }
 
-  public Map<String, Object> detailWithClosedVisits(long id, boolean admin) {
+  public Map<String, Object> detailWithVisits(long id, boolean admin) {
     var site = detail(id, admin);
+    site.put("closedVisits", conditionVisits(id, List.of("HOPE", "HOPE_REVISIT")));
+    site.put("locationUnknownVisits", conditionVisits(id, List.of("LOCATION_UNKNOWN")));
+    return site;
+  }
+
+  private List<Map<String, Object>> conditionVisits(long id, List<String> codes) {
     var visits =
         db.queryForList(
             """
@@ -405,16 +411,15 @@ public class WorksiteService {
                    e.actor_id as "actorId", u.nickname as "actorName",
                    e.changed_at as "recordedAt"
             from worksite_edits e join users u on u.id=e.actor_id
-            where e.site_id=:id and e.after_value->'specialCondition'->>'code' in ('HOPE','HOPE_REVISIT')
+            where e.site_id=:id and e.after_value->'specialCondition'->>'code' in (:codes)
               and (e.closed_visit or (e.before_value->'specialCondition'->>'code'
                 is distinct from e.after_value->'specialCondition'->>'code'))
             order by e.id desc limit 20
             """,
-            Map.of("id", id));
+            Map.of("id", id, "codes", codes));
     for (var visit : visits)
       visit.put("recordedAt", ((java.sql.Timestamp) visit.get("recordedAt")).toInstant());
-    site.put("closedVisits", visits);
-    return site;
+    return visits;
   }
 
   @Transactional
@@ -439,7 +444,9 @@ public class WorksiteService {
         actor,
         before,
         after,
-        condition == SpecialCondition.HOPE || condition == SpecialCondition.HOPE_REVISIT);
+        condition == SpecialCondition.HOPE
+            || condition == SpecialCondition.HOPE_REVISIT
+            || condition == SpecialCondition.LOCATION_UNKNOWN);
     return after;
   }
 
@@ -581,11 +588,11 @@ public class WorksiteService {
       long actor,
       Map<String, Object> before,
       Map<String, Object> after,
-      boolean closedVisit) {
+      boolean conditionVisit) {
     try {
       db.update(
           "insert into worksite_edits(site_id,actor_id,before_value,after_value,closed_visit)"
-              + " values(:id,:actor,:before::jsonb,:after::jsonb,:closedVisit)",
+              + " values(:id,:actor,:before::jsonb,:after::jsonb,:conditionVisit)",
           Map.of(
               "id",
               id,
@@ -595,8 +602,8 @@ public class WorksiteService {
               json.writeValueAsString(before),
               "after",
               json.writeValueAsString(after),
-              "closedVisit",
-              closedVisit));
+              "conditionVisit",
+              conditionVisit));
     } catch (JsonProcessingException ex) {
       throw new IllegalStateException(ex);
     }

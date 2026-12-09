@@ -565,7 +565,7 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   }
 
   @Test
-  void closedVisitsRecordEachActorWithoutCreatingAMeasurement() throws Exception {
+  void conditionVisitsRecordEachActorWithoutCreatingAMeasurement() throws Exception {
     long secondId =
         jdbc.queryForObject(
             """
@@ -576,7 +576,14 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
             UUID.randomUUID().toString());
     var second = new SessionUser(users.findById(secondId).orElseThrow());
     String url = "/api/sites/" + site;
-    for (String code : java.util.List.of("HOPE", "HOPE_REVISIT", "HOPE_REVISIT", "NONE")) {
+    for (String code :
+        java.util.List.of(
+            "HOPE",
+            "HOPE_REVISIT",
+            "HOPE_REVISIT",
+            "LOCATION_UNKNOWN",
+            "LOCATION_UNKNOWN",
+            "NONE")) {
       mvc.perform(
               patch(url + "/special-condition")
                   .with(user(code.equals("HOPE") ? actor : second))
@@ -585,6 +592,14 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
                   .content("{\"code\":\"" + code + "\"}"))
           .andExpect(status().isOk());
     }
+    // A pre-release transition into LOCATION_UNKNOWN remains identifiable in the audit.
+    jdbc.update(
+        """
+        update worksite_edits set closed_visit=false where site_id=?
+        and after_value->'specialCondition'->>'code'='LOCATION_UNKNOWN'
+        and before_value->'specialCondition'->>'code'='HOPE_REVISIT'
+        """,
+        site);
     mvc.perform(get(url).with(user(actor)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.closedVisits.length()").value(3))
@@ -593,6 +608,12 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
         .andExpect(jsonPath("$.data.closedVisits[0].actorName").value("Fictional second visitor"))
         .andExpect(jsonPath("$.data.closedVisits[0].recordedAt").isString())
         .andExpect(jsonPath("$.data.closedVisits[2].actorId").value(actor.id()))
+        .andExpect(jsonPath("$.data.locationUnknownVisits.length()").value(2))
+        .andExpect(jsonPath("$.data.locationUnknownVisits[0].code").value("LOCATION_UNKNOWN"))
+        .andExpect(jsonPath("$.data.locationUnknownVisits[0].actorId").value(secondId))
+        .andExpect(
+            jsonPath("$.data.locationUnknownVisits[0].actorName").value("Fictional second visitor"))
+        .andExpect(jsonPath("$.data.locationUnknownVisits[0].recordedAt").isString())
         .andExpect(jsonPath("$.data.inspections.START").doesNotExist());
   }
 

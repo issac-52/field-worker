@@ -28,7 +28,7 @@ public class WorksiteController {
 
   @GetMapping("/api/sites/{id}")
   ApiResult<?> detail(@PathVariable long id, @AuthenticationPrincipal SessionUser actor) {
-    return ApiResult.ok(sites.detailWithClosedVisits(id, admin(actor)));
+    return ApiResult.ok(sites.detailWithVisits(id, admin(actor)));
   }
 
   @GetMapping("/api/blocks")

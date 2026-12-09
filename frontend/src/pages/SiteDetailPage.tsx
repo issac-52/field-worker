@@ -150,21 +150,28 @@ export function SiteDetailPage() {
                 {specialConditionText(site.specialCondition) || '등록된 특이사항이 없습니다.'}
               </span>
             </p>
-            {!!site.closedVisits?.length && (
-              <details className="site-extra-info" open>
-                <summary>호폐 방문 기록 (최근 {site.closedVisits.length}건)</summary>
-                <ul className="closed-visit-list">
-                  {site.closedVisits.map((visit) => (
-                    <li key={visit.id}>
-                      <strong>{visit.actorName}</strong>
-                      <span>{SPECIAL_CONDITIONS[visit.code]}</span>
-                      <time dateTime={visit.recordedAt}>
-                        {VISIT_DATE.format(new Date(visit.recordedAt))}
-                      </time>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+            {[
+              { title: '호폐 방문 기록', visits: site.closedVisits },
+              { title: '위치불명 방문 기록', visits: site.locationUnknownVisits },
+            ].map(({ title, visits }) =>
+              visits?.length ? (
+                <details className="site-extra-info" key={title} open>
+                  <summary>
+                    {title} (최근 {visits.length}건)
+                  </summary>
+                  <ul className="closed-visit-list">
+                    {visits.map((visit) => (
+                      <li key={visit.id}>
+                        <strong>{visit.actorName}</strong>
+                        <span>{SPECIAL_CONDITIONS[visit.code]}</span>
+                        <time dateTime={visit.recordedAt}>
+                          {VISIT_DATE.format(new Date(visit.recordedAt))}
+                        </time>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null,
             )}
           </section>
           {role === 'ADMIN' && !__MOCKS_ENABLED__ && (
