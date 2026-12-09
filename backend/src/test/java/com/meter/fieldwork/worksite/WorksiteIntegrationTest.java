@@ -26,6 +26,68 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   String number;
 
   @Test
+  void administratorCanPageThroughNormalizedWorksiteChanges() throws Exception {
+    long adminId =
+        jdbc.queryForObject(
+            """
+            insert into users(login_id,nickname,password,role,must_change_password)
+            values(?,'Fictional auditor','unused','ADMIN',false) returning id
+            """,
+            Long.class,
+            UUID.randomUUID().toString());
+    var admin = new SessionUser(users.findById(adminId).orElseThrow());
+    jdbc.update(
+        """
+        insert into worksite_edits(site_id,actor_id,before_value,after_value)
+        select ?,?, '{"meter_number":null,"source.G":null}', '{"meter_number":"0004","source.G":"0004"}'
+        from generate_series(1,20)
+        """,
+        site,
+        actor.id());
+    jdbc.update(
+        """
+        insert into worksite_edits(site_id,actor_id,before_value,after_value,closed_visit)
+        values (?,?, '{"specialCondition":{"code":"LOCATION_UNKNOWN"}}',
+          '{"specialCondition":{"code":"LOCATION_UNKNOWN"}}',true),
+        (?,?, '{"note":"Before","photos":[],"updatedAt":"2026-12-01"}',
+          '{"note":"After","photos":[{"id":5}],"updatedAt":"2026-12-02"}',false)
+        """,
+        site,
+        actor.id(),
+        site,
+        actor.id());
+    String path = "/api/admin/sites/" + site + "/changes";
+    mvc.perform(get(path)).andExpect(status().isUnauthorized());
+    mvc.perform(get(path).with(user(actor))).andExpect(status().isForbidden());
+    var bytes =
+        mvc.perform(get(path).with(user(admin)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.items.length()").value(20))
+            .andExpect(jsonPath("$.data.items[0].actorName").value("Fictional Worker"))
+            .andExpect(jsonPath("$.data.items[0].changedAt").isString())
+            .andExpect(jsonPath("$.data.items[0].changes.length()").value(1))
+            .andExpect(jsonPath("$.data.items[0].changes[0].before").value("Before"))
+            .andExpect(jsonPath("$.data.items[0].changes[0].after").value("After"))
+            .andExpect(jsonPath("$.data.items[1].repeatCondition").value("위치불명"))
+            .andExpect(jsonPath("$.data.items[2].changes.length()").value(1))
+            .andExpect(jsonPath("$.data.items[2].changes[0].after").value("0004"))
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    String cursor =
+        new com.fasterxml.jackson.databind.ObjectMapper()
+            .readTree(bytes)
+            .at("/data/nextCursor")
+            .asText();
+    mvc.perform(get(path).param("before", cursor).with(user(admin)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items.length()").value(2))
+        .andExpect(jsonPath("$.data.nextCursor").isEmpty());
+    mvc.perform(get(path).param("before", "0").with(user(admin)))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
   void fieldExceptionsHaveExclusiveDashboardCountsAndListFilters() throws Exception {
     jdbc.update("update worksites set middle_block=? where id=?", number, site);
     jdbc.update(
