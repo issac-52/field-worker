@@ -389,6 +389,27 @@ public class WorksiteService {
         workers);
   }
 
+  public Map<String, Object> detailWithClosedVisits(long id, boolean admin) {
+    var site = detail(id, admin);
+    var visits =
+        db.queryForList(
+            """
+            select e.id, e.after_value->'specialCondition'->>'code' as code,
+                   e.actor_id as "actorId", u.nickname as "actorName",
+                   e.changed_at as "recordedAt"
+            from worksite_edits e join users u on u.id=e.actor_id
+            where e.site_id=:id and e.after_value->'specialCondition'->>'code' in ('HOPE','HOPE_REVISIT')
+              and (e.closed_visit or (e.before_value->'specialCondition'->>'code'
+                is distinct from e.after_value->'specialCondition'->>'code'))
+            order by e.id desc limit 20
+            """,
+            Map.of("id", id));
+    for (var visit : visits)
+      visit.put("recordedAt", ((java.sql.Timestamp) visit.get("recordedAt")).toInstant());
+    site.put("closedVisits", visits);
+    return site;
+  }
+
   @Transactional
   public Map<String, Object> condition(
       long id, long actor, SpecialCondition condition, String description, boolean admin) {
@@ -406,7 +427,12 @@ public class WorksiteService {
             + " where id=:id",
         Map.of("code", condition.name(), "description", detail, "id", id));
     var after = detail(id, admin);
-    audit(id, actor, before, after);
+    audit(
+        id,
+        actor,
+        before,
+        after,
+        condition == SpecialCondition.HOPE || condition == SpecialCondition.HOPE_REVISIT);
     return after;
   }
 
@@ -476,10 +502,19 @@ public class WorksiteService {
   }
 
   private void audit(long id, long actor, Map<String, Object> before, Map<String, Object> after) {
+    audit(id, actor, before, after, false);
+  }
+
+  private void audit(
+      long id,
+      long actor,
+      Map<String, Object> before,
+      Map<String, Object> after,
+      boolean closedVisit) {
     try {
       db.update(
-          "insert into worksite_edits(site_id,actor_id,before_value,after_value)"
-              + " values(:id,:actor,:before::jsonb,:after::jsonb)",
+          "insert into worksite_edits(site_id,actor_id,before_value,after_value,closed_visit)"
+              + " values(:id,:actor,:before::jsonb,:after::jsonb,:closedVisit)",
           Map.of(
               "id",
               id,
@@ -488,7 +523,9 @@ public class WorksiteService {
               "before",
               json.writeValueAsString(before),
               "after",
-              json.writeValueAsString(after)));
+              json.writeValueAsString(after),
+              "closedVisit",
+              closedVisit));
     } catch (JsonProcessingException ex) {
       throw new IllegalStateException(ex);
     }

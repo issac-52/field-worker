@@ -3,6 +3,7 @@ package com.meter.fieldwork.worksite;
 public enum SpecialCondition {
   NONE("해당 없음"),
   HOPE("호폐"),
+  HOPE_REVISIT("호폐 재방문"),
   LOCATION_UNKNOWN("위치불명"),
   STACKED("적재"),
   DISPLAY_FAULT("표시부불량"),

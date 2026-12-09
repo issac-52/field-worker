@@ -2,7 +2,7 @@ import { http } from 'msw';
 import { store } from '../store';
 import { ok, err, isAdmin, publicSite, feeFor } from '../http';
 import { filterSites, paginate, summarize } from '../queries';
-import type { Phase, SitePhoto } from '../../types';
+import type { ClosedVisit, Phase, SitePhoto } from '../../types';
 import { validViewport, validMapArea } from '../../lib/mapViewport';
 import { hasCoordinates } from '../../lib/coordinates';
 import { statusOf, hasRequiredStartPhotos, PHOTO_SLOTS } from '../../types';
@@ -94,7 +94,7 @@ export const sitesHandlers = [
     return ok({
       ...page,
       items: page.items.map((s) => {
-        const { photos, note, ...item } = publicSite(s, request);
+        const { photos, note, closedVisits, ...item } = publicSite(s, request);
         return {
           ...item,
           photoCount: photos.length,
@@ -137,6 +137,19 @@ export const sitesHandlers = [
         ...value,
         label: SPECIAL_CONDITIONS[value.code as keyof typeof SPECIAL_CONDITIONS],
       };
+      if (value.code === 'HOPE' || value.code === 'HOPE_REVISIT') {
+        const actor = store.users.find((u) => u.role === (isAdmin(request) ? 'ADMIN' : 'WORKER'));
+        if (actor) {
+          const visit: ClosedVisit = {
+            id: (site.closedVisits?.[0]?.id ?? 0) + 1,
+            code: value.code,
+            actorId: actor.id,
+            actorName: actor.name,
+            recordedAt: new Date().toISOString(),
+          };
+          site.closedVisits = [visit, ...(site.closedVisits ?? [])].slice(0, 20);
+        }
+      }
       return ok(publicSite(site, request));
     } catch {
       return err('기타 내용을 1~2,000자로 입력하세요.');

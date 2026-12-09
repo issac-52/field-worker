@@ -3,6 +3,7 @@ import type { Site } from '../types';
 export const SPECIAL_CONDITIONS = {
   NONE: '해당 없음',
   HOPE: '호폐',
+  HOPE_REVISIT: '호폐 재방문',
   LOCATION_UNKNOWN: '위치불명',
   STACKED: '적재',
   DISPLAY_FAULT: '표시부불량',
@@ -11,7 +12,10 @@ export const SPECIAL_CONDITIONS = {
 } as const;
 
 export function highlightedCondition(code?: string) {
-  return code === 'HOPE' || code === 'LOCATION_UNKNOWN' || code === 'SURVEY_EXCLUDED'
+  return code === 'HOPE' ||
+    code === 'HOPE_REVISIT' ||
+    code === 'LOCATION_UNKNOWN' ||
+    code === 'SURVEY_EXCLUDED'
     ? code
     : undefined;
 }
