@@ -150,3 +150,7 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 ## 현장 예외 집계
 
 호폐(HOPE), 호폐 재방문(HOPE_REVISIT), 위치불명(LOCATION_UNKNOWN), 조사제외(SURVEY_EXCLUDED)는 일반 상태 필터 TODO, IN_PROGRESS, DONE에 포함되지 않는다. 목록의 `specialCondition`으로 각 예외를 조회한다. `GET /api/site-summary`는 각 건수를 `data.exceptions`에 반환하며, 전체 수용가 수에는 예외가 포함된다. 홈에서 사용하는 `countDate`는 실제 검침 건수만 제한한다.
+
+## 관리자 수용가 변경 이력
+
+`GET /api/admin/sites/{siteId}/changes?before=`는 관리자 세션에서 최근 이력을 최대 20건 반환한다. 다음 요청에는 `data.nextCursor`를 `before`로 보낸다. 응답 항목은 `id`, `actorId`, `actorName`, `changedAt`, `changes`(항목명과 변경 전후 값), `repeatCondition`을 담는다. 특이사항·비고·기본정보의 기존 수정 기록을 조회하며 검침·사진 이력은 각 전용 경로에서 조회한다.

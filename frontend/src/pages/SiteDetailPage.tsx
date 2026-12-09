@@ -1,6 +1,7 @@
 import { useSession } from '../context/session';
 import { saveSite } from '../offline/storage';
 import { ConsumerNumberEditor } from '../components/ConsumerNumberEditor';
+import { WorksiteHistory } from '../components/WorksiteHistory';
 import { HwpxDownloads } from '../components/HwpxDownloads';
 import { Button } from '../components/ui/button';
 import { useEffect, useState } from 'react';
@@ -175,7 +176,10 @@ export function SiteDetailPage() {
             )}
           </section>
           {role === 'ADMIN' && !__MOCKS_ENABLED__ && (
-            <HwpxDownloads key={site.id} siteId={site.id} />
+            <>
+              <WorksiteHistory key={site.id} siteId={site.id} />
+              <HwpxDownloads key={site.id} siteId={site.id} />
+            </>
           )}
           {user && (
             <div className="offline-prepare">
