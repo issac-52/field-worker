@@ -138,3 +138,11 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 ### 외부 프로그램의 사진 동기화
 
 사진 목록, 변경 이벤트, 조건부 다운로드의 요청 및 응답 형식은 [사진 연동 API 계약](../docs/PHOTO_SYNC_API.md)을 따릅니다.
+
+## 호폐 방문 기록
+
+특이사항 API에서 `HOPE_REVISIT`(호폐 재방문)을 지원한다. `HOPE` 또는 `HOPE_REVISIT` 저장마다 로그인 계정과 서버 기록 시각을 이력에 남긴다. `GET /api/sites/{id}`의 `closedVisits`는 최신 20건을 `{id, code, actorId, actorName, recordedAt}`으로 반환한다. 검침 지침 없이 저장할 수 있다.
+
+## 관리자 수용가 신규 등록
+
+`POST /api/admin/sites`는 관리자 세션과 CSRF가 필요하다. JSON 입력에서 `address`는 필수이며, `consumerNumber`, `name`, `meterNumber`, `managementNumber`, `industry`, `middleBlock`, `smallBlock`은 선택이다. 신규 등록에 성공하면 HTTP 201과 `data.id`를 반환한다. 수용가번호 중복 또는 번호가 없는 상태에서 기존 주소와 일치하면 HTTP 409를 반환한다. 등록은 기존 수용가를 덮어쓰거나 삭제 전에 있던 사진·검침을 복원하지 않는다.

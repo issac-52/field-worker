@@ -236,3 +236,15 @@ button.photo-slot {
   gap: 12px;
   flex-wrap: wrap;
 }
+
+.closed-visit-list {
+  margin: 8px 0 0;
+}
+.closed-visit-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}

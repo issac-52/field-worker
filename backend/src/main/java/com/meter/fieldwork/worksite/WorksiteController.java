@@ -28,7 +28,7 @@ public class WorksiteController {
 
   @GetMapping("/api/sites/{id}")
   ApiResult<?> detail(@PathVariable long id, @AuthenticationPrincipal SessionUser actor) {
-    return ApiResult.ok(sites.detail(id, admin(actor)));
+    return ApiResult.ok(sites.detailWithClosedVisits(id, admin(actor)));
   }
 
   @GetMapping("/api/blocks")
@@ -51,6 +51,15 @@ public class WorksiteController {
       @AuthenticationPrincipal SessionUser actor) {
     return ApiResult.ok(
         sites.condition(id, actor.id(), body.code(), body.description(), admin(actor)));
+  }
+
+  @PostMapping("/api/admin/sites")
+  org.springframework.http.ResponseEntity<ApiResult<?>> register(
+      @jakarta.validation.Valid @RequestBody WorksiteService.Registration body,
+      @AuthenticationPrincipal SessionUser actor) {
+    long id = sites.register(body, actor.id());
+    return org.springframework.http.ResponseEntity.created(java.net.URI.create("/api/sites/" + id))
+        .body(ApiResult.ok(java.util.Map.of("id", id)));
   }
 
   public record ConsumerNumber(String consumerNumber) {}

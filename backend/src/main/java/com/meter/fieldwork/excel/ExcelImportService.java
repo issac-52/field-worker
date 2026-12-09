@@ -5,6 +5,7 @@ import static com.meter.fieldwork.excel.ImportResult.SkippedRow;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.meter.fieldwork.global.ApiException;
+import com.meter.fieldwork.worksite.WorksiteRegistrationLock;
 import java.io.InputStream;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -39,7 +40,7 @@ public class ExcelImportService {
       ExcelFormat format,
       boolean updateExisting) {
     var context = new ImportContext(UUID.randomUUID());
-    ExcelUploadLock.acquire(jdbc);
+    WorksiteRegistrationLock.acquire(jdbc);
     jdbc.query(
         "select consumer_number,worksite_identity_text(address) as address_key from worksites",
         (org.springframework.jdbc.core.RowCallbackHandler)

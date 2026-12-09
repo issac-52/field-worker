@@ -211,6 +211,7 @@
 }
 
 [data-condition='HOPE'],
+[data-condition='HOPE_REVISIT'],
 [data-condition='LOCATION_UNKNOWN'] {
   --condition-ink: #92400e;
   --condition-marker: #fb923c;

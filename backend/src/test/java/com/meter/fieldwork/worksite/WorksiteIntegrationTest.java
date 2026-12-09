@@ -26,6 +26,77 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   String number;
 
   @Test
+  void adminRegistersSingleSiteUsingImportIdentityRules() throws Exception {
+    long adminId =
+        jdbc.queryForObject(
+            """
+            insert into users(login_id,nickname,password,role,must_change_password)
+            values(?,'Fictional registrar','unused','ADMIN',false) returning id
+            """,
+            Long.class,
+            UUID.randomUUID().toString());
+    var admin = new SessionUser(users.findById(adminId).orElseThrow());
+    String url = "/api/admin/sites";
+    String address = "Fictional new address " + UUID.randomUUID();
+    String body =
+        "{\"address\":\""
+            + address
+            + "\",\"consumerNumber\":\" "
+            + number
+            + "-new \",\"meterNumber\":\"000123\"}";
+    mvc.perform(
+            post(url).with(user(actor)).with(csrf()).contentType("application/json").content(body))
+        .andExpect(status().isForbidden());
+    mvc.perform(post(url).with(user(admin)).contentType("application/json").content(body))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            post(url).with(user(admin)).with(csrf()).contentType("application/json").content("{}"))
+        .andExpect(status().isBadRequest());
+    var result =
+        mvc.perform(
+                post(url)
+                    .with(user(admin))
+                    .with(csrf())
+                    .contentType("application/json")
+                    .content(body))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    long id =
+        new com.fasterxml.jackson.databind.ObjectMapper().readTree(result).at("/data/id").asLong();
+    mvc.perform(get("/api/sites/" + id).with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.consumerNumber").value(number + "-new"))
+        .andExpect(jsonPath("$.data.meterNo").value("000123"));
+    mvc.perform(
+            post(url).with(user(admin)).with(csrf()).contentType("application/json").content(body))
+        .andExpect(status().isConflict());
+    mvc.perform(
+            post(url)
+                .with(user(admin))
+                .with(csrf())
+                .contentType("application/json")
+                .content(
+                    "{\"address\":\"  " + address.replace("new address", "new  address") + "  \"}"))
+        .andExpect(status().isConflict());
+    mvc.perform(
+            post(url)
+                .with(user(admin))
+                .with(csrf())
+                .contentType("application/json")
+                .content("{\"address\":\"" + address + " annex\"}"))
+        .andExpect(status().isCreated());
+    assertThat(
+            jdbc.queryForObject(
+                "select j.created_by from worksites s join import_jobs j on s.import_job_id=j.id"
+                    + " where s.id=?",
+                Long.class,
+                id))
+        .isEqualTo(adminId);
+  }
+
+  @Test
   void resetsOnlyTheSelectedOpenInspectionAndPreservesHistory() throws Exception {
     jdbc.update(
         "insert into"
@@ -440,6 +511,38 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
             jdbc.queryForObject(
                 "select count(*) from worksite_edits where site_id=?", Integer.class, site))
         .isEqualTo(2);
+  }
+
+  @Test
+  void closedVisitsRecordEachActorWithoutCreatingAMeasurement() throws Exception {
+    long secondId =
+        jdbc.queryForObject(
+            """
+            insert into users(login_id,nickname,password,role,must_change_password)
+            values(?,'Fictional second visitor','unused','WORKER',false) returning id
+            """,
+            Long.class,
+            UUID.randomUUID().toString());
+    var second = new SessionUser(users.findById(secondId).orElseThrow());
+    String url = "/api/sites/" + site;
+    for (String code : java.util.List.of("HOPE", "HOPE_REVISIT", "HOPE_REVISIT", "NONE")) {
+      mvc.perform(
+              patch(url + "/special-condition")
+                  .with(user(code.equals("HOPE") ? actor : second))
+                  .with(csrf())
+                  .contentType("application/json")
+                  .content("{\"code\":\"" + code + "\"}"))
+          .andExpect(status().isOk());
+    }
+    mvc.perform(get(url).with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.closedVisits.length()").value(3))
+        .andExpect(jsonPath("$.data.closedVisits[0].code").value("HOPE_REVISIT"))
+        .andExpect(jsonPath("$.data.closedVisits[0].actorId").value(secondId))
+        .andExpect(jsonPath("$.data.closedVisits[0].actorName").value("Fictional second visitor"))
+        .andExpect(jsonPath("$.data.closedVisits[0].recordedAt").isString())
+        .andExpect(jsonPath("$.data.closedVisits[2].actorId").value(actor.id()))
+        .andExpect(jsonPath("$.data.inspections.START").doesNotExist());
   }
 
   @Test

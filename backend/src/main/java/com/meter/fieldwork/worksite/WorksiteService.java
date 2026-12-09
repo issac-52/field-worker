@@ -389,6 +389,27 @@ public class WorksiteService {
         workers);
   }
 
+  public Map<String, Object> detailWithClosedVisits(long id, boolean admin) {
+    var site = detail(id, admin);
+    var visits =
+        db.queryForList(
+            """
+            select e.id, e.after_value->'specialCondition'->>'code' as code,
+                   e.actor_id as "actorId", u.nickname as "actorName",
+                   e.changed_at as "recordedAt"
+            from worksite_edits e join users u on u.id=e.actor_id
+            where e.site_id=:id and e.after_value->'specialCondition'->>'code' in ('HOPE','HOPE_REVISIT')
+              and (e.closed_visit or (e.before_value->'specialCondition'->>'code'
+                is distinct from e.after_value->'specialCondition'->>'code'))
+            order by e.id desc limit 20
+            """,
+            Map.of("id", id));
+    for (var visit : visits)
+      visit.put("recordedAt", ((java.sql.Timestamp) visit.get("recordedAt")).toInstant());
+    site.put("closedVisits", visits);
+    return site;
+  }
+
   @Transactional
   public Map<String, Object> condition(
       long id, long actor, SpecialCondition condition, String description, boolean admin) {
@@ -406,8 +427,77 @@ public class WorksiteService {
             + " where id=:id",
         Map.of("code", condition.name(), "description", detail, "id", id));
     var after = detail(id, admin);
-    audit(id, actor, before, after);
+    audit(
+        id,
+        actor,
+        before,
+        after,
+        condition == SpecialCondition.HOPE || condition == SpecialCondition.HOPE_REVISIT);
     return after;
+  }
+
+  public record Registration(
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 500)
+          String address,
+      @jakarta.validation.constraints.Size(max = 100) String consumerNumber,
+      @jakarta.validation.constraints.Size(max = 100) String name,
+      @jakarta.validation.constraints.Size(max = 100) String meterNumber,
+      @jakarta.validation.constraints.Size(max = 100) String managementNumber,
+      @jakarta.validation.constraints.Size(max = 100) String industry,
+      @jakarta.validation.constraints.Size(max = 100) String middleBlock,
+      @jakarta.validation.constraints.Size(max = 100) String smallBlock) {}
+
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+  public long register(Registration site, long actor) {
+    WorksiteRegistrationLock.acquire(db.getJdbcTemplate());
+    String address = site.address().strip();
+    String number = Objects.toString(site.consumerNumber(), "").strip();
+    if (number.isEmpty()
+        && Boolean.TRUE.equals(
+            db.queryForObject(
+                "select exists (select 1 from worksites where"
+                    + " worksite_identity_text(address)=worksite_identity_text(:address))",
+                Map.of("address", address),
+                Boolean.class)))
+      throw new ApiException(
+          409, "DUPLICATE_ADDRESS_WITHOUT_NUMBER", "이미 등록된 주소입니다. 기존 수용가를 확인하세요.");
+
+    var job = UUID.randomUUID();
+    db.update(
+        "insert into import_jobs(id,created_by) values(:id,:actor)",
+        Map.of("id", job, "actor", actor));
+    Long id =
+        db.query(
+            """
+            insert into worksites (consumer_number,name,address,meter_number,management_number,industry,
+                                   middle_block,small_block,source_cells,source_sheet,source_row,import_job_id)
+            values (nullif(:number,''), :name,:address,:meter,:management,:industry,:middle,:small,
+                    '{}'::jsonb,'관리자 직접 등록',1,:job)
+            on conflict (consumer_number) do nothing returning id
+            """,
+            Map.of(
+                "number",
+                number,
+                "name",
+                Objects.toString(site.name(), "").strip(),
+                "address",
+                address,
+                "meter",
+                Objects.toString(site.meterNumber(), "").strip(),
+                "management",
+                Objects.toString(site.managementNumber(), "").strip(),
+                "industry",
+                Objects.toString(site.industry(), "").strip(),
+                "middle",
+                Objects.toString(site.middleBlock(), "").strip(),
+                "small",
+                Objects.toString(site.smallBlock(), "").strip(),
+                "job",
+                job),
+            rs -> rs.next() ? rs.getLong(1) : null);
+    if (id == null)
+      throw new ApiException(409, "CONSUMER_NUMBER_CONFLICT", "이미 등록된 수용가번호입니다. 기존 수용가를 확인하세요.");
+    return id;
   }
 
   @Transactional
@@ -476,10 +566,19 @@ public class WorksiteService {
   }
 
   private void audit(long id, long actor, Map<String, Object> before, Map<String, Object> after) {
+    audit(id, actor, before, after, false);
+  }
+
+  private void audit(
+      long id,
+      long actor,
+      Map<String, Object> before,
+      Map<String, Object> after,
+      boolean closedVisit) {
     try {
       db.update(
-          "insert into worksite_edits(site_id,actor_id,before_value,after_value)"
-              + " values(:id,:actor,:before::jsonb,:after::jsonb)",
+          "insert into worksite_edits(site_id,actor_id,before_value,after_value,closed_visit)"
+              + " values(:id,:actor,:before::jsonb,:after::jsonb,:closedVisit)",
           Map.of(
               "id",
               id,
@@ -488,7 +587,9 @@ public class WorksiteService {
               "before",
               json.writeValueAsString(before),
               "after",
-              json.writeValueAsString(after)));
+              json.writeValueAsString(after),
+              "closedVisit",
+              closedVisit));
     } catch (JsonProcessingException ex) {
       throw new IllegalStateException(ex);
     }
