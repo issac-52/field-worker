@@ -231,3 +231,9 @@ it('renders grade three as a separate marker with a star and preserves its statu
   expect(marker.label).toBe('3등급 · 위치불명');
   expect(mapMarkerForStatus('TODO').content).not.toContain('★');
 });
+
+it('returns a grade-three customer to the usual marker when END is recorded', () => {
+  expect(mapMarkerForStatus('IN_PROGRESS', undefined, true).content).toContain('★');
+  expect(mapMarkerForStatus('DONE', undefined, true)).toEqual(mapMarkerForStatus('DONE'));
+  expect(mapMarkerForStatus('DONE', 'HOPE', true)).toEqual(mapMarkerForStatus('DONE', 'HOPE'));
+});
