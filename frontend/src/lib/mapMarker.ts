@@ -13,7 +13,7 @@ export function mapMarkerForStatus(status: keyof typeof states, code?: string, g
   const state = states[status];
   const condition = highlightedCondition(code);
   const statusLabel = condition ? SPECIAL_CONDITIONS[condition] : state.label;
-  const showGradeThree = gradeThree && status !== 'DONE';
+  const showGradeThree = gradeThree && status === 'TODO';
   const label = showGradeThree ? `3등급 · ${statusLabel}` : statusLabel;
   return {
     label,

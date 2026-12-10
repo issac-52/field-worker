@@ -232,8 +232,13 @@ it('renders grade three as a separate marker with a star and preserves its statu
   expect(mapMarkerForStatus('TODO').content).not.toContain('★');
 });
 
-it('returns a grade-three customer to the usual marker when END is recorded', () => {
-  expect(mapMarkerForStatus('IN_PROGRESS', undefined, true).content).toContain('★');
+it('returns a grade-three customer to the usual marker when either inspection phase is complete', () => {
+  expect(mapMarkerForStatus('IN_PROGRESS', undefined, true)).toEqual(
+    mapMarkerForStatus('IN_PROGRESS'),
+  );
+  expect(mapMarkerForStatus('IN_PROGRESS', 'HOPE', true)).toEqual(
+    mapMarkerForStatus('IN_PROGRESS', 'HOPE'),
+  );
   expect(mapMarkerForStatus('DONE', undefined, true)).toEqual(mapMarkerForStatus('DONE'));
   expect(mapMarkerForStatus('DONE', 'HOPE', true)).toEqual(mapMarkerForStatus('DONE', 'HOPE'));
 });
