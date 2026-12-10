@@ -153,4 +153,4 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 
 ## 지도 3등급 표시
 
-관리자는 화면 또는 `POST /api/admin/map-grade-three`에 순위 XLSX를 multipart `file`로 올린다. ‘전체 순위’ 시트의 4행 헤더를 기준으로 3등급 수용가번호를 읽고 지도 표시 명단을 교체한다. 결과는 대상·일치·좌표 등록·미일치 건수를 반환한다. 하나도 일치하지 않으면 기존 명단을 유지한다. `GET /api/map-sites`는 해당 마커에 `gradeThree`를 반환한다.
+관리자는 화면 또는 `POST /api/admin/map-grade-three`에 순위 XLSX를 multipart `file`로 올린다. ‘전체 순위’ 시트의 4행 헤더를 기준으로 3등급 수용가번호를 읽고 지도 표시 명단을 교체한다. 결과는 대상·일치·좌표 등록·미일치 건수를 반환한다. 하나도 일치하지 않으면 기존 명단을 유지한다. `GET /api/map-sites`는 해당 마커에 `gradeThree`를 반환한다. 지도는 시작검침완료 또는 검침완료 상태가 되면 보라색과 별표 표시를 해제하고 현재 상태에 맞는 마커로 표시한다.

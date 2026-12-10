@@ -13,11 +13,12 @@ export function mapMarkerForStatus(status: keyof typeof states, code?: string, g
   const state = states[status];
   const condition = highlightedCondition(code);
   const statusLabel = condition ? SPECIAL_CONDITIONS[condition] : state.label;
-  const label = gradeThree ? `3등급 · ${statusLabel}` : statusLabel;
+  const showGradeThree = gradeThree && status === 'TODO';
+  const label = showGradeThree ? `3등급 · ${statusLabel}` : statusLabel;
   return {
     label,
-    zIndex: gradeThree ? state.zIndex + 300 : state.zIndex,
+    zIndex: showGradeThree ? state.zIndex + 300 : state.zIndex,
     // Fixed markup only; customer text never enters marker HTML.
-    content: `<button type="button" class="inspection-marker ${state.className}${gradeThree ? ' grade-three' : ''}" ${condition ? `data-condition="${condition}"` : ''} aria-label="${label}"><span aria-hidden="true">${gradeThree ? '★' : ''}</span></button>`,
+    content: `<button type="button" class="inspection-marker ${state.className}${showGradeThree ? ' grade-three' : ''}" ${condition ? `data-condition="${condition}"` : ''} aria-label="${label}"><span aria-hidden="true">${showGradeThree ? '★' : ''}</span></button>`,
   };
 }
