@@ -170,7 +170,12 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         listeners.push(sdk.Event.addListener(marker, 'click', () => setClusterSelection(cluster)));
       });
       valid?.forEach((site) => {
-        const appearance = mapMarkerForStatus(site.status, site.conditionCode, site.gradeThree);
+        const appearance = mapMarkerForStatus(
+          site.status,
+          site.conditionCode,
+          site.gradeThree,
+          site.gradeThreeChecked,
+        );
         const marker = new sdk.Marker({
           map,
           position: new sdk.LatLng(site.latitude, site.longitude),
@@ -300,6 +305,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
           <>
             <div className="map-legend" aria-label="지도 마커 범례">
               <span className="grade-three">3등급</span>
+              <span className="grade-three grade-three-checked">3등급 체크완료</span>
               <span className="pending">미처리</span>
               <span className="started">시작검침완료</span>
               <span className="complete">검침완료</span>

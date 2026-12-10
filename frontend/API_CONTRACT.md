@@ -154,3 +154,5 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 ## 지도 3등급 표시
 
 관리자는 화면 또는 `POST /api/admin/map-grade-three`에 순위 XLSX를 multipart `file`로 올린다. ‘전체 순위’ 시트의 4행 헤더를 기준으로 3등급 수용가번호를 읽고 지도 표시 명단을 교체한다. 결과는 대상·일치·좌표 등록·미일치 건수를 반환한다. 하나도 일치하지 않으면 기존 명단을 유지한다. `GET /api/map-sites`는 해당 마커에 `gradeThree`를 반환한다. 지도는 시작검침완료 또는 검침완료 상태가 되면 보라색과 별표 표시를 해제하고 현재 상태에 맞는 마커로 표시한다.
+
+`PUT /api/sites/{id}/map-grade-three-check`는 로그인 세션과 CSRF가 필요하며, JSON `{checked: true|false}`로 현재 3등급 표시 대상의 체크 상태를 설정한다. 상세와 지도 API에 `gradeThreeChecked`를 반환한다. 시작검침완료 전 보라색 마커가 표시되는 동안 체크완료 건의 별은 빨간색이다. 동일한 명단을 다시 적용하면 체크 상태를 보존하며, 명단에서 빠진 수용가는 체크 상태가 초기화된다.
