@@ -684,3 +684,25 @@ tbody tr:hover {
 .site-status-icon.site-status-exception {
   color: var(--condition-ink);
 }
+
+.inspection-marker.grade-three span,
+.map-legend span.grade-three::before {
+  background: #6d28d9;
+  color: #fff;
+}
+.inspection-marker.grade-three span {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  font-size: 13px;
+  line-height: 1;
+}
+.map-legend span.grade-three::before {
+  content: '★';
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  font-size: 10px;
+}
