@@ -1,8 +1,10 @@
+import { call } from '../../api/client';
+import { useSaveAction } from '../../hooks/useSaveAction';
 import { useWork } from '../../context/work';
 import { Button } from '../ui/button';
 import { Check, Clock3, Plus } from 'lucide-react';
 import type { Phase, Site } from '../../types';
-import { isPhaseComplete, PHASE_LABEL } from '../../types';
+import { isPhaseComplete, PHASE_LABEL, statusOf } from '../../types';
 import { formatDate, formatWon } from '../../lib/format';
 
 export function InspectionPanel({
@@ -19,13 +21,43 @@ export function InspectionPanel({
   onMeasure: () => void;
 }) {
   const { currentUserId } = useWork();
+  const { save, busy, error } = useSaveAction();
+  const showGradeCheck = site.gradeThree && statusOf(site) === 'TODO';
+  const checked = site.gradeThreeChecked === true;
   const measurement = site.inspections[phase];
   const complete = isPhaseComplete(site, phase);
   return (
     <section className="panel reading-panel">
       <div className="panel-title">
         <h3>검침 기록</h3>
+        {showGradeCheck && (
+          <Button
+            type="button"
+            size="sm"
+            variant={checked ? 'secondary' : 'outline'}
+            disabled={busy}
+            aria-pressed={checked}
+            onClick={() =>
+              void save(
+                () =>
+                  call(`/sites/${site.id}/map-grade-three-check`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ checked: !checked }),
+                  }),
+                checked ? '30m³건 체크를 해제했습니다.' : '30m³건 체크를 완료했습니다.',
+              )
+            }
+          >
+            {checked && <Check size={16} aria-hidden="true" />}
+            30m³건 체크완료
+          </Button>
+        )}
       </div>
+      {showGradeCheck && error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="phase-tabs">
         {(['START', 'END'] as const).map((value) => (
           <Button

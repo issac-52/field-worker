@@ -28,6 +28,16 @@ class MapGradeService {
   }
 
   @Transactional
+  public void setChecked(long id, boolean checked) {
+    int updated =
+        db.update(
+            "update worksites set map_grade_three_checked=:checked where id=:id and"
+                + " map_grade_three",
+            Map.of("id", id, "checked", checked));
+    if (updated == 0) throw new ApiException(409, "NOT_GRADE_THREE", "3등급 표시 대상인지 다시 확인하세요.");
+  }
+
+  @Transactional
   public Map<String, Object> replace(InputStream input) {
     Set<String> numbers = readGradeThree(input);
     WorksiteRegistrationLock.acquire(db.getJdbcTemplate());
@@ -37,7 +47,8 @@ class MapGradeService {
             with matched as materialized (
               select id, latitude, longitude from worksites where consumer_number in (:numbers)
             ), changed as (
-              update worksites s set map_grade_three = exists(select 1 from matched m where m.id=s.id)
+              update worksites s set map_grade_three = exists(select 1 from matched m where m.id=s.id),
+                map_grade_three_checked = false
               where exists(select 1 from matched)
                 and s.map_grade_three is distinct from exists(select 1 from matched m where m.id=s.id)
               returning s.id

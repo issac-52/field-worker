@@ -706,3 +706,9 @@ tbody tr:hover {
   height: 15px;
   font-size: 10px;
 }
+
+.inspection-marker.grade-three-checked span,
+.map-legend span.grade-three-checked::before {
+  color: #f87171;
+  text-shadow: 0 0 2px #fff;
+}

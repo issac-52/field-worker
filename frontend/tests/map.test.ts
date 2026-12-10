@@ -242,3 +242,14 @@ it('returns a grade-three customer to the usual marker when either inspection ph
   expect(mapMarkerForStatus('DONE', undefined, true)).toEqual(mapMarkerForStatus('DONE'));
   expect(mapMarkerForStatus('DONE', 'HOPE', true)).toEqual(mapMarkerForStatus('DONE', 'HOPE'));
 });
+
+it('colors only the visible grade-three star after the 30m³ check', () => {
+  const checked = mapMarkerForStatus('TODO', 'HOPE', true, true);
+  expect(checked.content).toContain('grade-three grade-three-checked');
+  expect(checked.content).toContain('★');
+  expect(checked.label).toBe('3등급 체크완료 · 호폐');
+  expect(mapMarkerForStatus('TODO', 'HOPE', true).content).not.toContain('grade-three-checked');
+  expect(mapMarkerForStatus('IN_PROGRESS', undefined, true, true)).toEqual(
+    mapMarkerForStatus('IN_PROGRESS'),
+  );
+});

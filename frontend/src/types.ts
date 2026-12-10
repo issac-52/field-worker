@@ -29,6 +29,8 @@ export type SiteVisit = {
 };
 
 export type Site = {
+  gradeThree?: boolean;
+  gradeThreeChecked?: boolean;
   closedVisits?: SiteVisit[];
   locationUnknownVisits?: SiteVisit[];
   photosUpdatedAt?: string | null;

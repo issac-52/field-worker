@@ -299,7 +299,7 @@ public class DocumentService {
 
   private static final String SNAPSHOT =
 """
-jsonb_build_object('site',to_jsonb(s),
+jsonb_build_object('site',to_jsonb(s) - 'map_grade_three_checked',
             'inspections',coalesce((select jsonb_agg(to_jsonb(i) order by phase) from inspections i where i.site_id=s.id),'[]'::jsonb),
             'photos',coalesce((select jsonb_agg(to_jsonb(p) order by slot) from photos p where p.site_id=s.id and slot in ('OVERVIEW','START_CLOSEUP','END_CLOSEUP','EXTRA_1','EXTRA_2')),'[]'::jsonb))::text
 """;

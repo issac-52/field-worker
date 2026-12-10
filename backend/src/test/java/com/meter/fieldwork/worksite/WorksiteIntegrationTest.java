@@ -26,6 +26,63 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   String number;
 
   @Test
+  void workerCanCheckAndUncheckAGradeThreeSiteWithoutRecordingAnInspection() throws Exception {
+    String endpoint = "/api/sites/" + site + "/map-grade-three-check";
+    String checked = "{\"checked\":true}";
+    mvc.perform(
+            put(endpoint)
+                .with(user(actor))
+                .with(csrf())
+                .contentType("application/json")
+                .content(checked))
+        .andExpect(status().isConflict());
+    jdbc.update(
+        "update worksites set map_grade_three=true,latitude=37.12,longitude=129.14 where id=?",
+        site);
+    mvc.perform(put(endpoint).with(user(actor)).contentType("application/json").content(checked))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            put(endpoint)
+                .with(user(actor))
+                .with(csrf())
+                .contentType("application/json")
+                .content("{}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(
+            put(endpoint)
+                .with(user(actor))
+                .with(csrf())
+                .contentType("application/json")
+                .content(checked))
+        .andExpect(status().isOk());
+    mvc.perform(get("/api/sites/" + site).with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.gradeThree").value(true))
+        .andExpect(jsonPath("$.data.gradeThreeChecked").value(true))
+        .andExpect(jsonPath("$.data.inspections").isEmpty());
+    mvc.perform(
+            get("/api/map-sites")
+                .with(user(actor))
+                .param("south", "37.11")
+                .param("north", "37.13")
+                .param("west", "129.13")
+                .param("east", "129.15")
+                .param("zoom", "16"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items[0].gradeThreeChecked").value(true));
+    mvc.perform(
+            put(endpoint)
+                .with(user(actor))
+                .with(csrf())
+                .contentType("application/json")
+                .content("{\"checked\":false}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.checked").value(false));
+    mvc.perform(get("/api/sites/" + site).with(user(actor)))
+        .andExpect(jsonPath("$.data.gradeThreeChecked").value(false));
+  }
+
+  @Test
   void mapGradeUploadIsAdminOnlyAndReplacesOnlyGradeThreeMarkers() throws Exception {
     long adminId =
         jdbc.queryForObject(
