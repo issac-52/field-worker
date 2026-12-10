@@ -26,6 +26,105 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   String number;
 
   @Test
+  void mapGradeUploadIsAdminOnlyAndReplacesOnlyGradeThreeMarkers() throws Exception {
+    long adminId =
+        jdbc.queryForObject(
+            """
+            insert into users(login_id,nickname,password,role,must_change_password)
+            values(?,'Fictional map administrator','unused','ADMIN',false) returning id
+            """,
+            Long.class,
+            UUID.randomUUID().toString());
+    var admin = new SessionUser(users.findById(adminId).orElseThrow());
+    String consumer = "9" + String.format("%011d", site);
+    jdbc.update(
+        "update worksites set"
+            + " latitude=35.82,longitude=128.74,consumer_number=?,special_condition='HOPE' where"
+            + " id=?",
+        consumer,
+        site);
+    String endpoint = "/api/admin/map-grade-three";
+    var file = mapRankFile(consumer);
+    mvc.perform(multipart(endpoint).file(file).with(user(actor)).with(csrf()))
+        .andExpect(status().isForbidden());
+    mvc.perform(multipart(endpoint).file(file).with(user(admin))).andExpect(status().isForbidden());
+    mvc.perform(multipart(endpoint).file(file).with(user(admin)).with(csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.requested").value(2))
+        .andExpect(jsonPath("$.data.matched").value(1))
+        .andExpect(jsonPath("$.data.unmatched").value(1))
+        .andExpect(jsonPath("$.data.withCoordinates").value(1));
+    mvc.perform(
+            get("/api/map-sites")
+                .with(user(actor))
+                .param("south", "35.81")
+                .param("north", "35.83")
+                .param("west", "128.73")
+                .param("east", "128.75")
+                .param("zoom", "16"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.data.items[?(@.id == " + site + ")].gradeThree")
+                .value(org.hamcrest.Matchers.contains(true)))
+        .andExpect(
+            jsonPath("$.data.items[?(@.id == " + site + ")].conditionCode")
+                .value(org.hamcrest.Matchers.contains("HOPE")));
+    mvc.perform(
+            multipart(endpoint).file(mapRankFile("888888888888")).with(user(admin)).with(csrf()))
+        .andExpect(status().isBadRequest());
+    assertThat(
+            jdbc.queryForObject(
+                "select map_grade_three from worksites where id=?", Boolean.class, site))
+        .isTrue();
+    jdbc.update("update worksites set consumer_number='888888888888' where id=?", site);
+    long old =
+        jdbc.queryForObject(
+            """
+            insert into worksites(consumer_number,address,source_cells,source_sheet,source_row,import_job_id,map_grade_three)
+            select '777777777777',address,'{}','Test',1,import_job_id,true from worksites where id=?
+            returning id
+            """,
+            Long.class,
+            site);
+    mvc.perform(
+            multipart(endpoint).file(mapRankFile("888888888888")).with(user(admin)).with(csrf()))
+        .andExpect(status().isOk());
+    assertThat(
+            jdbc.queryForObject(
+                "select map_grade_three from worksites where id=?", Boolean.class, old))
+        .isFalse();
+  }
+
+  private org.springframework.mock.web.MockMultipartFile mapRankFile(String consumer)
+      throws Exception {
+    try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+        var out = new java.io.ByteArrayOutputStream()) {
+      var sheet = book.createSheet("전체 순위");
+      var header = sheet.createRow(3);
+      header.createCell(3).setCellValue("등급");
+      header.createCell(9).setCellValue("수용가번호");
+      String[][] data = {
+        {"③ 30 이상", consumer},
+        {"③ 30 이상", consumer},
+        {"② 거의 무조건", "000000000001"},
+        {"③ 30 이상", "000000000002"}
+      };
+      for (int i = 0; i < data.length; i++) {
+        var row = sheet.createRow(i + 4);
+        row.createCell(3).setCellValue(data[i][0]);
+        row.createCell(9).setCellValue(data[i][1]);
+      }
+      book.createSheet("블록별 요약");
+      book.write(out);
+      return new org.springframework.mock.web.MockMultipartFile(
+          "file",
+          "test.xlsx",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          out.toByteArray());
+    }
+  }
+
+  @Test
   void fieldExceptionsHaveExclusiveDashboardCountsAndListFilters() throws Exception {
     jdbc.update("update worksites set middle_block=? where id=?", number, site);
     jdbc.update(

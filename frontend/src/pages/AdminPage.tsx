@@ -1,3 +1,4 @@
+import { MapGradeUpload } from '../components/MapGradeUpload';
 import { WorksiteRegistration } from '../components/WorksiteRegistration';
 import { ImportPanel } from '../components/ImportPanel';
 import { useState } from 'react';
@@ -66,6 +67,7 @@ export function AdminPage() {
           <ImportPanel />
         </details>
       )}
+      {role === 'ADMIN' && !__MOCKS_ENABLED__ && <MapGradeUpload />}
       <div className="admin-grid">
         {CARDS.filter((card) => !__MOCKS_ENABLED__ || card.page !== 'photo-history').map(
           ({ page, label, description, color, Icon }) => (

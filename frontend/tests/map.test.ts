@@ -223,3 +223,11 @@ it('allows zoomed-out bounded cluster queries without enabling individual marker
   expect(validMapArea({ ...region, north: NaN })).toBe(false);
   expect(validMapArea({ ...region, zoom: 0 })).toBe(false);
 });
+
+it('renders grade three as a separate marker with a star and preserves its status label', () => {
+  const marker = mapMarkerForStatus('TODO', 'LOCATION_UNKNOWN', true);
+  expect(marker.content).toContain('grade-three');
+  expect(marker.content).toContain('★');
+  expect(marker.label).toBe('3등급 · 위치불명');
+  expect(mapMarkerForStatus('TODO').content).not.toContain('★');
+});

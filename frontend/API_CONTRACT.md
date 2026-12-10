@@ -150,3 +150,7 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 ## 현장 예외 집계
 
 호폐(HOPE), 호폐 재방문(HOPE_REVISIT), 위치불명(LOCATION_UNKNOWN), 조사제외(SURVEY_EXCLUDED)는 일반 상태 필터 TODO, IN_PROGRESS, DONE에 포함되지 않는다. 목록의 `specialCondition`으로 각 예외를 조회한다. `GET /api/site-summary`는 각 건수를 `data.exceptions`에 반환하며, 전체 수용가 수에는 예외가 포함된다. 홈에서 사용하는 `countDate`는 실제 검침 건수만 제한한다.
+
+## 지도 3등급 표시
+
+관리자는 화면 또는 `POST /api/admin/map-grade-three`에 순위 XLSX를 multipart `file`로 올린다. ‘전체 순위’ 시트의 4행 헤더를 기준으로 3등급 수용가번호를 읽고 지도 표시 명단을 교체한다. 결과는 대상·일치·좌표 등록·미일치 건수를 반환한다. 하나도 일치하지 않으면 기존 명단을 유지한다. `GET /api/map-sites`는 해당 마커에 `gradeThree`를 반환한다.
