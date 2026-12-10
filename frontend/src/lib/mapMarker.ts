@@ -9,14 +9,15 @@ const states = {
 export function mapMarker(site: InspectionStatusInput) {
   return mapMarkerForStatus(statusOf(site), site.specialCondition?.code);
 }
-export function mapMarkerForStatus(status: keyof typeof states, code?: string) {
+export function mapMarkerForStatus(status: keyof typeof states, code?: string, gradeThree = false) {
   const state = states[status];
   const condition = highlightedCondition(code);
-  const label = condition ? SPECIAL_CONDITIONS[condition] : state.label;
+  const statusLabel = condition ? SPECIAL_CONDITIONS[condition] : state.label;
+  const label = gradeThree ? `3등급 · ${statusLabel}` : statusLabel;
   return {
     label,
-    zIndex: state.zIndex,
+    zIndex: gradeThree ? state.zIndex + 300 : state.zIndex,
     // Fixed markup only; customer text never enters marker HTML.
-    content: `<button type="button" class="inspection-marker ${state.className}" ${condition ? `data-condition="${condition}"` : ''} aria-label="${label}"><span aria-hidden="true"></span></button>`,
+    content: `<button type="button" class="inspection-marker ${state.className}${gradeThree ? ' grade-three' : ''}" ${condition ? `data-condition="${condition}"` : ''} aria-label="${label}"><span aria-hidden="true">${gradeThree ? '★' : ''}</span></button>`,
   };
 }
