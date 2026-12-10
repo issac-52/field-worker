@@ -39,7 +39,7 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
     String consumer = "9" + String.format("%011d", site);
     jdbc.update(
         "update worksites set"
-            + " latitude=35.82,longitude=128.74,consumer_number=?,special_condition='HOPE' where"
+            + " latitude=36.82,longitude=129.74,consumer_number=?,special_condition='HOPE' where"
             + " id=?",
         consumer,
         site);
@@ -57,10 +57,10 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
     mvc.perform(
             get("/api/map-sites")
                 .with(user(actor))
-                .param("south", "35.81")
-                .param("north", "35.83")
-                .param("west", "128.73")
-                .param("east", "128.75")
+                .param("south", "36.81")
+                .param("north", "36.83")
+                .param("west", "129.73")
+                .param("east", "129.75")
                 .param("zoom", "16"))
         .andExpect(status().isOk())
         .andExpect(
