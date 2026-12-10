@@ -211,11 +211,15 @@
 }
 
 [data-condition='HOPE'],
-[data-condition='HOPE_REVISIT'],
-[data-condition='LOCATION_UNKNOWN'] {
+[data-condition='HOPE_REVISIT'] {
   --condition-ink: #92400e;
   --condition-marker: #fb923c;
   --condition-fill: #ffedd5;
+}
+[data-condition='LOCATION_UNKNOWN'] {
+  --condition-ink: #9d174d;
+  --condition-marker: #f472b6;
+  --condition-fill: #fce7f3;
 }
 [data-condition='SURVEY_EXCLUDED'] {
   --condition-ink: #991b1b;
