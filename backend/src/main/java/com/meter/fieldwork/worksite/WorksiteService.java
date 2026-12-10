@@ -214,10 +214,18 @@ public class WorksiteService {
   }
 
   public Map<String, Object> detail(long id, boolean admin) {
+    return detail(id, admin, false);
+  }
+
+  private Map<String, Object> detail(long id, boolean admin, boolean includeMapGrade) {
     var rows = db.queryForList(SITE_QUERY + " where id=:id", Map.of("id", id));
     if (rows.isEmpty()) throw new ApiException(404, "SITE_NOT_FOUND", "수용가를 찾을 수 없습니다.");
     var row = rows.getFirst();
     var site = basicFields(row);
+    if (includeMapGrade) {
+      site.put("gradeThree", row.get("map_grade_three"));
+      site.put("gradeThreeChecked", row.get("map_grade_three_checked"));
+    }
     var photos =
         db.queryForList(
             "select id,slot,created_at as \"uploadedAt\",size_bytes as \"sizeBytes\",uploaded_by as"
@@ -397,7 +405,7 @@ public class WorksiteService {
   }
 
   public Map<String, Object> detailWithVisits(long id, boolean admin) {
-    var site = detail(id, admin);
+    var site = detail(id, admin, true);
     site.put("closedVisits", conditionVisits(id, List.of("HOPE", "HOPE_REVISIT")));
     site.put("locationUnknownVisits", conditionVisits(id, List.of("LOCATION_UNKNOWN")));
     return site;

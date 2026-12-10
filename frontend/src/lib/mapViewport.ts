@@ -12,6 +12,7 @@ export type MapSite = {
   longitude: number;
   conditionCode?: string;
   gradeThree?: boolean;
+  gradeThreeChecked?: boolean;
   status: 'TODO' | 'IN_PROGRESS' | 'DONE';
 };
 export type MapCluster = {

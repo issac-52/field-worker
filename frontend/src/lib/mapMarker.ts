@@ -9,16 +9,24 @@ const states = {
 export function mapMarker(site: InspectionStatusInput) {
   return mapMarkerForStatus(statusOf(site), site.specialCondition?.code);
 }
-export function mapMarkerForStatus(status: keyof typeof states, code?: string, gradeThree = false) {
+export function mapMarkerForStatus(
+  status: keyof typeof states,
+  code?: string,
+  gradeThree = false,
+  gradeThreeChecked = false,
+) {
   const state = states[status];
   const condition = highlightedCondition(code);
   const statusLabel = condition ? SPECIAL_CONDITIONS[condition] : state.label;
   const showGradeThree = gradeThree && status === 'TODO';
-  const label = showGradeThree ? `3등급 · ${statusLabel}` : statusLabel;
+  const checked = showGradeThree && gradeThreeChecked;
+  const label = showGradeThree
+    ? `${checked ? '3등급 체크완료' : '3등급'} · ${statusLabel}`
+    : statusLabel;
   return {
     label,
     zIndex: showGradeThree ? state.zIndex + 300 : state.zIndex,
     // Fixed markup only; customer text never enters marker HTML.
-    content: `<button type="button" class="inspection-marker ${state.className}${showGradeThree ? ' grade-three' : ''}" ${condition ? `data-condition="${condition}"` : ''} aria-label="${label}"><span aria-hidden="true">${showGradeThree ? '★' : ''}</span></button>`,
+    content: `<button type="button" class="inspection-marker ${state.className}${showGradeThree ? ' grade-three' : ''}${checked ? ' grade-three-checked' : ''}" ${condition ? `data-condition="${condition}"` : ''} aria-label="${label}"><span aria-hidden="true">${showGradeThree ? '★' : ''}</span></button>`,
   };
 }
