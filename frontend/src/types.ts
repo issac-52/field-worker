@@ -31,6 +31,7 @@ export type SiteVisit = {
 export type Site = {
   gradeThree?: boolean;
   gradeThreeChecked?: boolean;
+  fieldRevisit?: { reason: string; checked: boolean };
   closedVisits?: SiteVisit[];
   locationUnknownVisits?: SiteVisit[];
   photosUpdatedAt?: string | null;

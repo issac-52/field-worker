@@ -406,6 +406,12 @@ public class WorksiteService {
 
   public Map<String, Object> detailWithVisits(long id, boolean admin) {
     var site = detail(id, admin, true);
+    db
+        .queryForList(
+            "select reason,checked from field_revisits where site_id=:id", Map.of("id", id))
+        .stream()
+        .findFirst()
+        .ifPresent(revisit -> site.put("fieldRevisit", revisit));
     site.put("closedVisits", conditionVisits(id, List.of("HOPE", "HOPE_REVISIT")));
     site.put("locationUnknownVisits", conditionVisits(id, List.of("LOCATION_UNKNOWN")));
     return site;

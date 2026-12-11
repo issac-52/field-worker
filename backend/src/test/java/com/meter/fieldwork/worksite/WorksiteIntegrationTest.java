@@ -26,6 +26,171 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   String number;
 
   @Test
+  void fieldRevisitUploadAndCheckRemainIndependentOfCompletedStartInspection() throws Exception {
+    long adminId =
+        jdbc.queryForObject(
+            "insert into users(login_id,nickname,password,role,must_change_password)"
+                + " values(?,'Test admin','unused','ADMIN',false) returning id",
+            Long.class,
+            UUID.randomUUID().toString());
+    var admin = new SessionUser(users.findById(adminId).orElseThrow());
+    String consumer = "0" + String.format("%011d", site);
+    jdbc.update(
+        "update worksites set consumer_number=?,latitude=38.12,longitude=128.14,"
+            + "map_grade_three=true where id=?",
+        consumer,
+        site);
+    jdbc.update(
+        """
+        insert into inspections(site_id,phase,inspection_date,reading,worker_id,fee)
+        values(?,'START','2026-01-01',1,?,0)
+        """,
+        site,
+        actor.id());
+    for (String slot : java.util.List.of("OVERVIEW", "START_CLOSEUP")) {
+      jdbc.update(
+          """
+          insert into photos(site_id,slot,object_key,content_type,size_bytes,uploaded_by)
+          values(?,?,?,'image/jpeg',1,?)
+          """,
+          site,
+          slot,
+          UUID.randomUUID().toString(),
+          actor.id());
+    }
+    jdbc.update(
+        """
+        insert into worksites(consumer_number,address,source_cells,source_sheet,source_row,
+          import_job_id,latitude,longitude)
+        select '000000000000','Fictional road','{}','Test',1,import_job_id,38.12,128.14
+        from worksites where id=?
+        """,
+        site);
+
+    String upload = "/api/admin/field-revisits";
+    String detail = "/api/sites/" + site;
+    String check = detail + "/field-revisit-check";
+    String bounds = "?south=38.1&north=38.15&west=128.1&east=128.15&revisitOnly=true";
+    jdbc.update(
+        """
+        insert into field_revisits(site_id,reason)
+        select id,'Old entry' from worksites where consumer_number='000000000000'
+        """);
+    var file = revisitFile(consumer, "근경 다시 찍기 · 계량기번호 대조");
+    mvc.perform(multipart(upload).file(file).with(user(actor)).with(csrf()))
+        .andExpect(status().isForbidden());
+    mvc.perform(multipart(upload).file(file).with(user(admin))).andExpect(status().isForbidden());
+    mvc.perform(multipart(upload).file(file).with(user(admin)).with(csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.requested").value(2))
+        .andExpect(jsonPath("$.data.graySkipped").value(1))
+        .andExpect(jsonPath("$.data.matched").value(1))
+        .andExpect(jsonPath("$.data.removed").value(1))
+        .andExpect(jsonPath("$.data.missingRows[0]").value(4))
+        .andExpect(jsonPath("$.data.withoutCoordinates").value(0));
+    mvc.perform(get(detail).with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.fieldRevisit.reason").value("근경 다시 찍기 · 계량기번호 대조"))
+        .andExpect(jsonPath("$.data.fieldRevisit.checked").value(false));
+    mvc.perform(get("/api/map-sites" + bounds + "&zoom=16").with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items.length()").value(1))
+        .andExpect(jsonPath("$.data.items[0].status").value("IN_PROGRESS"))
+        .andExpect(jsonPath("$.data.items[0].revisitStatus").value("PENDING"))
+        .andExpect(jsonPath("$.data.items[0].reason").doesNotExist());
+    mvc.perform(get("/api/map-clusters" + bounds + "&zoom=10").with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.total").value(1));
+
+    mvc.perform(
+            put(check)
+                .with(user(actor))
+                .contentType("application/json")
+                .content("{\"checked\":true}"))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            put(check).with(user(actor)).with(csrf()).contentType("application/json").content("{}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(
+            put(check)
+                .with(user(actor))
+                .with(csrf())
+                .contentType("application/json")
+                .content("{\"checked\":true}"))
+        .andExpect(status().isOk());
+    mvc.perform(
+            multipart(upload).file(revisitFile(consumer, "봉인 확인")).with(user(admin)).with(csrf()))
+        .andExpect(status().isOk());
+    mvc.perform(get(detail).with(user(actor)))
+        .andExpect(jsonPath("$.data.fieldRevisit.reason").value("봉인 확인"))
+        .andExpect(jsonPath("$.data.fieldRevisit.checked").value(true));
+    mvc.perform(get("/api/map-sites" + bounds + "&zoom=16").with(user(actor)))
+        .andExpect(jsonPath("$.data.items[0].revisitStatus").value("CHECKED"));
+    mvc.perform(
+            put(check)
+                .with(user(actor))
+                .with(csrf())
+                .contentType("application/json")
+                .content("{\"checked\":false}"))
+        .andExpect(status().isOk());
+    mvc.perform(get(detail).with(user(actor)))
+        .andExpect(jsonPath("$.data.fieldRevisit.checked").value(false))
+        .andExpect(jsonPath("$.data.inspections.START.reading").value(1))
+        .andExpect(jsonPath("$.data.gradeThreeChecked").value(false));
+    mvc.perform(
+            multipart(upload)
+                .file(revisitFile("000000000098", "근경 확인"))
+                .with(user(admin))
+                .with(csrf()))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get(detail).with(user(actor)))
+        .andExpect(jsonPath("$.data.fieldRevisit.reason").value("봉인 확인"));
+    mvc.perform(multipart(upload).file(revisitFile(null, null)).with(user(admin)).with(csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.requested").value(0))
+        .andExpect(jsonPath("$.data.removed").value(1));
+    mvc.perform(get(detail).with(user(actor)))
+        .andExpect(jsonPath("$.data.fieldRevisit").doesNotExist())
+        .andExpect(jsonPath("$.data.inspections.START.reading").value(1));
+  }
+
+  private org.springframework.mock.web.MockMultipartFile revisitFile(String consumer, String reason)
+      throws Exception {
+    try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+        var out = new java.io.ByteArrayOutputStream()) {
+      var gray = book.createCellStyle();
+      gray.setFillForegroundColor(
+          new org.apache.poi.xssf.usermodel.XSSFColor(
+              new byte[] {(byte) 217, (byte) 217, (byte) 217}));
+      gray.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
+      var sheet = book.createSheet("전체");
+      String[][] rows = {
+        {"종류", "사유", "수용가번호"},
+        {"현장재방문", reason, consumer},
+        {"현장재방문", "", "000000000000"},
+        {"현장재방문", "근경 확인", "000000000099"},
+        {"호폐", "가상 사유", "000000000000"}
+      };
+      for (int i = 0; i < rows.length; i++) {
+        if (consumer == null && (i == 1 || i == 3)) continue;
+        var row = sheet.createRow(i);
+        for (int j = 0; j < rows[i].length; j++) {
+          var cell = row.createCell(7 + j);
+          cell.setCellValue(rows[i][j]);
+          if (i == 2) cell.setCellStyle(gray);
+        }
+      }
+      book.createSheet("블록별").createRow(1).createCell(7).setCellValue("현장재방문");
+      book.write(out);
+      return new org.springframework.mock.web.MockMultipartFile(
+          "file",
+          "test.xlsx",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          out.toByteArray());
+    }
+  }
+
+  @Test
   void workerCanCheckAndUncheckAGradeThreeSiteWithoutRecordingAnInspection() throws Exception {
     String endpoint = "/api/sites/" + site + "/map-grade-three-check";
     String checked = "{\"checked\":true}";

@@ -27,18 +27,20 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
   const markerCleanups = useRef(new Set<() => void>());
   const [clusterSelection, setClusterSelection] = useState<MapCluster>();
   const [viewport, setViewport] = useState<MapViewport>();
+  const [revisitOnly, setRevisitOnly] = useState(false);
   const [viewportNotice, setViewportNotice] = useState(
     '지도를 확대하면 이 지역 수용가가 표시됩니다.',
   );
   const markersQuery = useQuery({
-    queryKey: ['map-sites', viewport],
+    queryKey: ['map-sites', viewport, revisitOnly],
     queryFn: async ({ signal }) => {
+      const params = query({ ...viewport, revisitOnly: revisitOnly ? true : undefined });
       if (validViewport(viewport!)) {
-        const sites = await call<MapSites>('/map-sites' + query(viewport!), { signal });
+        const sites = await call<MapSites>('/map-sites' + params, { signal });
         if (!sites.truncated) return sites;
       }
       const clusters = await call<{ clusters: MapCluster[]; total: number }>(
-        '/map-clusters' + query(viewport!),
+        '/map-clusters' + params,
         { signal },
       );
       return { items: [], truncated: false, ...clusters };
@@ -175,6 +177,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
           site.conditionCode,
           site.gradeThree,
           site.gradeThreeChecked,
+          site.revisitStatus,
         );
         const marker = new sdk.Marker({
           map,
@@ -252,6 +255,19 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         </Button>
       )}
       {sdk && !error && (
+        <label className="map-revisit-filter">
+          <input
+            type="checkbox"
+            checked={revisitOnly}
+            onChange={(event) => {
+              setRevisitOnly(event.target.checked);
+              setClusterSelection(undefined);
+            }}
+          />
+          현장재방문만 보기
+        </label>
+      )}
+      {sdk && !error && (
         <p role="status">
           {viewportNotice ||
             (markersQuery.isError
@@ -306,6 +322,8 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
             <div className="map-legend" aria-label="지도 마커 범례">
               <span className="grade-three">3등급</span>
               <span className="grade-three grade-three-checked">3등급 체크완료</span>
+              <span className="field-revisit">현장재방문</span>
+              <span className="field-revisit field-revisit-checked">재방문 체크완료</span>
               <span className="pending">미처리</span>
               <span className="started">시작검침완료</span>
               <span className="complete">검침완료</span>

@@ -156,3 +156,9 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 관리자는 화면 또는 `POST /api/admin/map-grade-three`에 순위 XLSX를 multipart `file`로 올린다. ‘전체 순위’ 시트의 4행 헤더를 기준으로 3등급 수용가번호를 읽고 지도 표시 명단을 교체한다. 결과는 대상·일치·좌표 등록·미일치 건수를 반환한다. 하나도 일치하지 않으면 기존 명단을 유지한다. `GET /api/map-sites`는 해당 마커에 `gradeThree`를 반환한다. 지도는 시작검침완료 또는 검침완료 상태가 되면 보라색과 별표 표시를 해제하고 현재 상태에 맞는 마커로 표시한다.
 
 `PUT /api/sites/{id}/map-grade-three-check`는 로그인 세션과 CSRF가 필요하며, JSON `{checked: true|false}`로 현재 3등급 표시 대상의 체크 상태를 설정한다. 상세와 지도 API에 `gradeThreeChecked`를 반환한다. 시작검침완료 전 보라색 마커가 표시되는 동안 체크완료 건의 별은 빨간색이다. 동일한 명단을 다시 적용하면 체크 상태를 보존하며, 명단에서 빠진 수용가는 체크 상태가 초기화된다.
+
+### 현장재방문 명단과 체크
+
+- 관리자 `POST /api/admin/field-revisits` (multipart `file`, XLSX 최대 5MiB, 세션·CSRF). ‘전체’ 시트에서 종류가 ‘현장재방문’인 행의 수용가번호와 사유를 읽는다. 종류 셀이 회색(#D9D9D9)인 완료 행은 건너뛴다. 일치하는 수용가로 기존 재방문 명단을 교체한다. 두 명단에 모두 포함되면 사유를 갱신하고 체크 상태를 보존한다. 유효한 재방문 행이 회색 완료 행뿐이면 명단을 비운다. 진행 대상 행이 있으나 번호가 하나도 일치하지 않으면 400으로 거절하고 기존 명단을 보존한다. 결과는 `{requested,graySkipped,matched,removed,withoutCoordinates,missingRows}`이며 `missingRows`는 DB에서 일치하지 않은 엑셀 행 번호다.
+- 상세 `GET /api/sites/{id}`는 재방문 대상에 `fieldRevisit: {reason,checked}`를 포함한다. 로그인한 사용자는 `PUT /api/sites/{id}/field-revisit-check`에 CSRF와 `{checked: true|false}`를 보내 체크 상태를 바꾼다. 해당 수용가에 재방문 건이 없으면 404다.
+- 지도 `GET /api/map-sites`의 `revisitStatus`는 대상에 따라 `PENDING`, `CHECKED`, `null`이다. 재방문 마커는 검침 상태와 독립적으로 표시되며 3등급 별표보다 우선한다. `GET /api/map-sites`와 `GET /api/map-clusters`에 `revisitOnly=true`를 지정하면 좌표가 있는 재방문 대상만 조회한다. 사유는 상세에서만 반환한다.

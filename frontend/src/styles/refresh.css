@@ -712,3 +712,63 @@ tbody tr:hover {
   color: #f87171;
   text-shadow: 0 0 2px #fff;
 }
+
+.map-revisit-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.inspection-marker.field-revisit span,
+.map-legend span.field-revisit::before {
+  display: inline-grid;
+  place-items: center;
+  background: #0e7490;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.inspection-marker.field-revisit span {
+  width: 23px;
+  height: 23px;
+  font-size: 14px;
+}
+
+.map-legend span.field-revisit::before {
+  width: 15px;
+  height: 15px;
+  content: '↻';
+  font-size: 11px;
+}
+
+.inspection-marker.field-revisit-checked span,
+.map-legend span.field-revisit-checked::before {
+  background: #047857;
+}
+
+.map-legend span.field-revisit-checked::before {
+  content: '✓';
+}
+
+.field-revisit-notice {
+  margin-block: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #a5f3fc;
+  border-radius: 0.75rem;
+  background: #ecfeff;
+  color: #164e63;
+}
+
+.field-revisit-notice .panel-title {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.field-revisit-notice p {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
