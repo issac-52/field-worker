@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, MapPin, MapPinned, ShieldCheck } from 'lucide-re
 import { useWork } from '../context/work';
 import { StatusBadge } from '../components/StatusBadge';
 import { InspectionPanel } from '../components/inspection/InspectionPanel';
+import { FieldRevisitNotice } from '../components/FieldRevisitNotice';
 import { MeasurementEditor } from '../components/inspection/MeasurementEditor';
 import { NoteEditor } from '../components/inspection/NoteEditor';
 import { PhotoEditor } from '../components/inspection/PhotoEditor';
@@ -91,6 +92,9 @@ export function SiteDetailPage() {
       </section>
       <div className="detail-layout">
         <div className="detail-main">
+          {site.fieldRevisit && (
+            <FieldRevisitNotice key={site.id} siteId={site.id} revisit={site.fieldRevisit} />
+          )}
           <section className="panel info-panel site-primary-info">
             <div className="panel-title">
               <h3>수용가 기본정보</h3>

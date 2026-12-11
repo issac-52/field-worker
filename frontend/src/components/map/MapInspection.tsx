@@ -1,10 +1,11 @@
 import { Button } from '../ui/button';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { X, ChevronDown, ClipboardList } from 'lucide-react';
 import { api } from '../../api';
 import { useWork } from '../../context/work';
 import { StatusBadge } from '../StatusBadge';
+import { FieldRevisitNotice } from '../FieldRevisitNotice';
 import { MeasurementEditor } from '../inspection/MeasurementEditor';
 import { PhotoEditor } from '../inspection/PhotoEditor';
 import { NoteEditor } from '../inspection/NoteEditor';
@@ -27,8 +28,13 @@ export function MapInspection({
     queryFn: ({ signal }) => api.site(id, signal),
   });
   const site = result.data;
+  const section = useRef<HTMLElement>(null);
+  const hasRevisit = Boolean(site?.fieldRevisit);
+  useEffect(() => {
+    if (hasRevisit) section.current?.scrollIntoView({ block: 'nearest' });
+  }, [hasRevisit, id]);
   return (
-    <section className="panel map-inspection" aria-label="선택 수용가 현장 입력">
+    <section ref={section} className="panel map-inspection" aria-label="선택 수용가 현장 입력">
       <div className="panel-title">
         <h2>{site ? `${site.name || '성명 미기재'} · ${site.managementNo}` : '수용가 정보'}</h2>
         <Button
@@ -53,6 +59,7 @@ export function MapInspection({
         <>
           <p>{site.address}</p>
           <StatusBadge site={site} />
+          {site.fieldRevisit && <FieldRevisitNotice siteId={id} revisit={site.fieldRevisit} />}
           <details className="map-site-info">
             <summary>
               <ClipboardList size={18} aria-hidden="true" />

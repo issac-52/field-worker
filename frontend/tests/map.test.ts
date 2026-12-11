@@ -118,6 +118,16 @@ describe('map without network', () => {
     expect(mapMarker({ inspections: {} }).zIndex > mapMarker(complete).zIndex).toBeTruthy();
     expect(!mapMarker(complete).content.includes('<b ')).toBeTruthy();
   });
+  it('shows field revisit independently of inspection and grade-three completion', () => {
+    const started = mapMarkerForStatus('IN_PROGRESS', undefined, true, true, 'PENDING');
+    expect(started.label).toBe('현장재방문 · 시작검침완료');
+    expect(started.content).toContain('field-revisit');
+    expect(started.content).not.toContain('★');
+    const checked = mapMarkerForStatus('DONE', undefined, true, true, 'CHECKED');
+    expect(checked.label).toBe('현장재방문 체크완료 · 검침완료');
+    expect(checked.content).toContain('field-revisit-checked');
+    expect(checked.content).toContain('✓');
+  });
   it('handles SDK deduplication, failures and retries', async () => {
     vi.resetModules();
     vi.useFakeTimers();

@@ -13,6 +13,7 @@ export type MapSite = {
   conditionCode?: string;
   gradeThree?: boolean;
   gradeThreeChecked?: boolean;
+  revisitStatus?: 'PENDING' | 'CHECKED' | null;
   status: 'TODO' | 'IN_PROGRESS' | 'DONE';
 };
 export type MapCluster = {

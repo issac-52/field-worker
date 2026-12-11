@@ -19,7 +19,8 @@ public class MapSiteController {
       @RequestParam double north,
       @RequestParam double west,
       @RequestParam double east,
-      @RequestParam int zoom) {
+      @RequestParam int zoom,
+      @RequestParam(defaultValue = "false") boolean revisitOnly) {
     if (!Double.isFinite(south)
         || !Double.isFinite(north)
         || !Double.isFinite(west)
@@ -39,6 +40,7 @@ public class MapSiteController {
               count(*) as count,avg(latitude) as latitude,avg(longitude) as longitude
             from worksites where latitude between :south and :north and longitude between :west and :east
               and not(latitude=0 and longitude=0)
+              and (not :revisitOnly or exists(select 1 from field_revisits r where r.site_id=worksites.id))
             group by x,y order by x,y
             """,
             Map.of(
@@ -53,7 +55,9 @@ public class MapSiteController {
                 "dx",
                 (east - west) / 6.0,
                 "dy",
-                (north - south) / 6.0));
+                (north - south) / 6.0,
+                "revisitOnly",
+                revisitOnly));
     long total = clusters.stream().mapToLong(row -> ((Number) row.get("count")).longValue()).sum();
     return ApiResult.ok(Map.of("clusters", clusters, "total", total));
   }
@@ -64,7 +68,8 @@ public class MapSiteController {
       @RequestParam double north,
       @RequestParam double west,
       @RequestParam double east,
-      @RequestParam int zoom) {
+      @RequestParam int zoom,
+      @RequestParam(defaultValue = "false") boolean revisitOnly) {
     if (!Double.isFinite(south)
         || !Double.isFinite(north)
         || !Double.isFinite(west)
@@ -84,16 +89,28 @@ public class MapSiteController {
             """
             select s.id,s.latitude,s.longitude,s.map_grade_three as "gradeThree",
                    s.map_grade_three_checked as "gradeThreeChecked",s.special_condition as "conditionCode",
+                   case when r.checked then 'CHECKED' when r.site_id is not null then 'PENDING' end as "revisitStatus",
               case when exists(select 1 from inspections i where i.site_id=s.id and i.phase='END') then 'DONE'
                    when exists(select 1 from inspections i where i.site_id=s.id and i.phase='START') and %s then 'IN_PROGRESS'
                    else 'TODO' end as status
-            from worksites s
+            from worksites s left join field_revisits r on r.site_id=s.id
             where s.latitude between :south and :north and s.longitude between :west and :east
               and not (s.latitude=0 and s.longitude=0)
+              and (not :revisitOnly or r.site_id is not null)
             order by s.id limit 501
             """
                 .formatted(com.meter.fieldwork.worksite.WorksiteService.HAS_START_PHOTOS),
-            Map.of("south", south, "north", north, "west", west, "east", east));
+            Map.of(
+                "south",
+                south,
+                "north",
+                north,
+                "west",
+                west,
+                "east",
+                east,
+                "revisitOnly",
+                revisitOnly));
     // Never silently display an arbitrary partial selection in dense regions.
     boolean truncated = items.size() > 500;
     return ApiResult.ok(
