@@ -1,3 +1,4 @@
+import { ClosedSurveyCheck } from '../ClosedSurveyCheck';
 import { Button } from '../ui/button';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -29,10 +30,14 @@ export function MapInspection({
   });
   const site = result.data;
   const section = useRef<HTMLElement>(null);
-  const hasRevisit = Boolean(site?.fieldRevisit);
+  const showNotice = Boolean(
+    site?.fieldRevisit ||
+    site?.specialCondition?.code === 'HOPE' ||
+    site?.specialCondition?.code === 'HOPE_REVISIT',
+  );
   useEffect(() => {
-    if (hasRevisit) section.current?.scrollIntoView({ block: 'nearest' });
-  }, [hasRevisit, id]);
+    if (showNotice) section.current?.scrollIntoView({ block: 'nearest' });
+  }, [showNotice, id]);
   return (
     <section ref={section} className="panel map-inspection" aria-label="선택 수용가 현장 입력">
       <div className="panel-title">
@@ -59,6 +64,7 @@ export function MapInspection({
         <>
           <p>{site.address}</p>
           <StatusBadge site={site} />
+          <ClosedSurveyCheck site={site} key={site.id} />
           {site.fieldRevisit && <FieldRevisitNotice siteId={id} revisit={site.fieldRevisit} />}
           <details className="map-site-info">
             <summary>

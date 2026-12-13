@@ -7,6 +7,14 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class MapSiteController {
+  private static final String SURVEY_FILTER =
+      """
+      and (not :closedSurvey or (
+        s.special_condition in ('HOPE','HOPE_REVISIT')
+        and not exists(select 1 from inspections i where i.site_id=s.id and i.phase='END')
+        and not %s))
+      """
+          .formatted(WorksiteService.START_COMPLETE);
   private final NamedParameterJdbcTemplate db;
 
   public MapSiteController(NamedParameterJdbcTemplate db) {
@@ -20,7 +28,8 @@ public class MapSiteController {
       @RequestParam double west,
       @RequestParam double east,
       @RequestParam int zoom,
-      @RequestParam(defaultValue = "false") boolean revisitOnly) {
+      @RequestParam(defaultValue = "false") boolean revisitOnly,
+      @RequestParam(defaultValue = "false") boolean closedSurvey) {
     if (!Double.isFinite(south)
         || !Double.isFinite(north)
         || !Double.isFinite(west)
@@ -38,11 +47,13 @@ public class MapSiteController {
             """
             select floor((longitude-:west)/:dx)::int as x, floor((latitude-:south)/:dy)::int as y,
               count(*) as count,avg(latitude) as latitude,avg(longitude) as longitude
-            from worksites where latitude between :south and :north and longitude between :west and :east
+            from worksites s where latitude between :south and :north and longitude between :west and :east
               and not(latitude=0 and longitude=0)
-              and (not :revisitOnly or exists(select 1 from field_revisits r where r.site_id=worksites.id))
+              and (not :revisitOnly or exists(select 1 from field_revisits r where r.site_id=s.id))
+            %s
             group by x,y order by x,y
-            """,
+            """
+                .formatted(SURVEY_FILTER),
             Map.of(
                 "south",
                 south,
@@ -57,7 +68,9 @@ public class MapSiteController {
                 "dy",
                 (north - south) / 6.0,
                 "revisitOnly",
-                revisitOnly));
+                revisitOnly,
+                "closedSurvey",
+                closedSurvey));
     long total = clusters.stream().mapToLong(row -> ((Number) row.get("count")).longValue()).sum();
     return ApiResult.ok(Map.of("clusters", clusters, "total", total));
   }
@@ -69,7 +82,8 @@ public class MapSiteController {
       @RequestParam double west,
       @RequestParam double east,
       @RequestParam int zoom,
-      @RequestParam(defaultValue = "false") boolean revisitOnly) {
+      @RequestParam(defaultValue = "false") boolean revisitOnly,
+      @RequestParam(defaultValue = "false") boolean closedSurvey) {
     if (!Double.isFinite(south)
         || !Double.isFinite(north)
         || !Double.isFinite(west)
@@ -89,6 +103,11 @@ public class MapSiteController {
             """
             select s.id,s.latitude,s.longitude,s.map_grade_three as "gradeThree",
                    s.map_grade_three_checked as "gradeThreeChecked",s.special_condition as "conditionCode",
+                   case when :closedSurvey then
+                     case when exists(select 1 from closed_survey_checks c where c.site_id=s.id) then 'DONE'
+                          when exists(select 1 from photos p where p.site_id=s.id and p.slot='OVERVIEW') then 'FIRST_VISIT'
+                          else 'PENDING' end
+                   end as "closedSurveyStatus",
                    case when r.checked then 'CHECKED' when r.site_id is not null then 'PENDING' end as "revisitStatus",
               case when exists(select 1 from inspections i where i.site_id=s.id and i.phase='END') then 'DONE'
                    when exists(select 1 from inspections i where i.site_id=s.id and i.phase='START') and %s then 'IN_PROGRESS'
@@ -97,9 +116,10 @@ public class MapSiteController {
             where s.latitude between :south and :north and s.longitude between :west and :east
               and not (s.latitude=0 and s.longitude=0)
               and (not :revisitOnly or r.site_id is not null)
+            %s
             order by s.id limit 501
             """
-                .formatted(com.meter.fieldwork.worksite.WorksiteService.HAS_START_PHOTOS),
+                .formatted(WorksiteService.HAS_START_PHOTOS, SURVEY_FILTER),
             Map.of(
                 "south",
                 south,
@@ -110,7 +130,9 @@ public class MapSiteController {
                 "east",
                 east,
                 "revisitOnly",
-                revisitOnly));
+                revisitOnly,
+                "closedSurvey",
+                closedSurvey));
     // Never silently display an arbitrary partial selection in dense regions.
     boolean truncated = items.size() > 500;
     return ApiResult.ok(

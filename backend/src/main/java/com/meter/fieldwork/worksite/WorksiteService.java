@@ -25,7 +25,7 @@ public class WorksiteService {
   public static final String HAS_START_PHOTOS =
       "(exists(select 1 from photos p where p.site_id=s.id and p.slot='OVERVIEW')"
           + " and exists(select 1 from photos p where p.site_id=s.id and p.slot='START_CLOSEUP'))";
-  private static final String START_COMPLETE =
+  static final String START_COMPLETE =
       "(exists(select 1 from inspections i where i.site_id=s.id and i.phase='START') and "
           + HAS_START_PHOTOS
           + ")";
@@ -412,6 +412,7 @@ public class WorksiteService {
         .stream()
         .findFirst()
         .ifPresent(revisit -> site.put("fieldRevisit", revisit));
+    if (hasSurveyCheck(id)) site.put("closedSurveyChecked", true);
     site.put("closedVisits", conditionVisits(id, List.of("HOPE", "HOPE_REVISIT")));
     site.put("locationUnknownVisits", conditionVisits(id, List.of("LOCATION_UNKNOWN")));
     return site;
@@ -437,6 +438,36 @@ public class WorksiteService {
   }
 
   @Transactional
+  public void checkClosedSurvey(long id, long actor, boolean checked) {
+    lock(id);
+    if (!checked) {
+      db.update("delete from closed_survey_checks where site_id=:id", Map.of("id", id));
+      return;
+    }
+    int count =
+        db.update(
+            """
+            insert into closed_survey_checks(site_id,checked_by)
+            select s.id,:actor from worksites s where s.id=:id and s.special_condition in ('HOPE','HOPE_REVISIT')
+              and not exists(select 1 from inspections i where i.site_id=s.id and i.phase='END')
+              and not %s
+            on conflict(site_id) do nothing
+            """
+                .formatted(START_COMPLETE),
+            Map.of("id", id, "actor", actor));
+    if (count == 0 && !hasSurveyCheck(id))
+      throw new ApiException(409, "NOT_CLOSED_SURVEY_TARGET", "호폐조사 대상인지 다시 확인하세요.");
+  }
+
+  private boolean hasSurveyCheck(long id) {
+    return Boolean.TRUE.equals(
+        db.queryForObject(
+            "select exists(select 1 from closed_survey_checks where site_id=:id)",
+            Map.of("id", id),
+            Boolean.class));
+  }
+
+  @Transactional
   public Map<String, Object> condition(
       long id, long actor, SpecialCondition condition, String description, boolean admin) {
     if (condition == null || (description != null && description.length() > 2000))
@@ -452,6 +483,8 @@ public class WorksiteService {
             + " special_condition=:code,special_description=:description,updated_at=clock_timestamp()"
             + " where id=:id",
         Map.of("code", condition.name(), "description", detail, "id", id));
+    if (condition != SpecialCondition.HOPE && condition != SpecialCondition.HOPE_REVISIT)
+      db.update("delete from closed_survey_checks where site_id=:id", Map.of("id", id));
     var after = detail(id, admin);
     audit(
         id,

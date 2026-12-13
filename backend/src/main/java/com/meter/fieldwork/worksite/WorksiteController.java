@@ -47,6 +47,17 @@ public class WorksiteController {
     return ApiResult.ok(sites.summary(filter, actor.id(), admin(actor), countDate));
   }
 
+  public record SurveyCheck(@jakarta.validation.constraints.NotNull Boolean checked) {}
+
+  @PutMapping("/api/sites/{id}/closed-survey")
+  ApiResult<?> survey(
+      @PathVariable long id,
+      @jakarta.validation.Valid @RequestBody SurveyCheck body,
+      @AuthenticationPrincipal SessionUser actor) {
+    sites.checkClosedSurvey(id, actor.id(), body.checked());
+    return ApiResult.ok(java.util.Map.of("checked", body.checked()));
+  }
+
   public record Condition(SpecialCondition code, String description) {}
 
   @PatchMapping("/api/sites/{id}/special-condition")

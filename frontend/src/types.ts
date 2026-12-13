@@ -29,6 +29,7 @@ export type SiteVisit = {
 };
 
 export type Site = {
+  closedSurveyChecked?: boolean;
   gradeThree?: boolean;
   gradeThreeChecked?: boolean;
   fieldRevisit?: { reason: string; checked: boolean };

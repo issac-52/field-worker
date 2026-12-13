@@ -27,14 +27,18 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
   const markerCleanups = useRef(new Set<() => void>());
   const [clusterSelection, setClusterSelection] = useState<MapCluster>();
   const [viewport, setViewport] = useState<MapViewport>();
-  const [revisitOnly, setRevisitOnly] = useState(false);
+  const [mode, setMode] = useState<'all' | 'revisit' | 'closed'>('all');
   const [viewportNotice, setViewportNotice] = useState(
     '지도를 확대하면 이 지역 수용가가 표시됩니다.',
   );
   const markersQuery = useQuery({
-    queryKey: ['map-sites', viewport, revisitOnly],
+    queryKey: ['map-sites', viewport, mode],
     queryFn: async ({ signal }) => {
-      const params = query({ ...viewport, revisitOnly: revisitOnly ? true : undefined });
+      const params = query({
+        ...viewport,
+        revisitOnly: mode === 'revisit' || undefined,
+        closedSurvey: mode === 'closed' || undefined,
+      });
       if (validViewport(viewport!)) {
         const sites = await call<MapSites>('/map-sites' + params, { signal });
         if (!sites.truncated) return sites;
@@ -178,6 +182,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
           site.gradeThree,
           site.gradeThreeChecked,
           site.revisitStatus,
+          site.closedSurveyStatus,
         );
         const marker = new sdk.Marker({
           map,
@@ -255,17 +260,29 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         </Button>
       )}
       {sdk && !error && (
-        <label className="map-revisit-filter">
-          <input
-            type="checkbox"
-            checked={revisitOnly}
-            onChange={(event) => {
-              setRevisitOnly(event.target.checked);
-              setClusterSelection(undefined);
-            }}
-          />
-          현장재방문만 보기
-        </label>
+        <div className="map-modes" role="group" aria-label="지도 표시 방식">
+          {(
+            [
+              ['all', '전체'],
+              ['revisit', '현장재방문'],
+              ['closed', '호폐조사'],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant={mode === value ? 'default' : 'ghost'}
+              aria-pressed={mode === value}
+              onClick={() => {
+                setMode(value);
+                setClusterSelection(undefined);
+              }}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
       )}
       {sdk && !error && (
         <p role="status">
@@ -320,16 +337,26 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         {sdk && !error && (
           <>
             <div className="map-legend" aria-label="지도 마커 범례">
-              <span className="grade-three">3등급</span>
-              <span className="grade-three grade-three-checked">3등급 체크완료</span>
-              <span className="field-revisit">현장재방문</span>
-              <span className="field-revisit field-revisit-checked">재방문 체크완료</span>
-              <span className="pending">미처리</span>
-              <span className="started">시작검침완료</span>
-              <span className="complete">검침완료</span>
-              <span data-condition="HOPE">호폐·재방문</span>
-              <span data-condition="LOCATION_UNKNOWN">위치불명</span>
-              <span data-condition="SURVEY_EXCLUDED">조사제외</span>
+              {mode === 'closed' ? (
+                <>
+                  <span className="survey-pending">원경 없음</span>
+                  <span className="survey-first">1차 방문</span>
+                  <span className="survey-done">조사 완료</span>
+                </>
+              ) : (
+                <>
+                  <span className="grade-three">3등급</span>
+                  <span className="grade-three grade-three-checked">3등급 체크완료</span>
+                  <span className="field-revisit">현장재방문</span>
+                  <span className="field-revisit field-revisit-checked">재방문 체크완료</span>
+                  <span className="pending">미처리</span>
+                  <span className="started">시작검침완료</span>
+                  <span className="complete">검침완료</span>
+                  <span data-condition="HOPE">호폐·재방문</span>
+                  <span data-condition="LOCATION_UNKNOWN">위치불명</span>
+                  <span data-condition="SURVEY_EXCLUDED">조사제외</span>
+                </>
+              )}
             </div>
             <Button
               variant="ghost"

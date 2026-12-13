@@ -162,3 +162,9 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 - 관리자 `POST /api/admin/field-revisits` (multipart `file`, XLSX 최대 5MiB, 세션·CSRF). ‘전체’ 시트에서 종류가 ‘현장재방문’인 행의 수용가번호와 사유를 읽는다. 종류 셀이 회색(#D9D9D9)인 완료 행은 건너뛴다. 일치하는 수용가로 기존 재방문 명단을 교체한다. 두 명단에 모두 포함되면 사유를 갱신하고 체크 상태를 보존한다. 유효한 재방문 행이 회색 완료 행뿐이면 명단을 비운다. 진행 대상 행이 있으나 번호가 하나도 일치하지 않으면 400으로 거절하고 기존 명단을 보존한다. 결과는 `{requested,graySkipped,matched,removed,withoutCoordinates,missingRows}`이며 `missingRows`는 DB에서 일치하지 않은 엑셀 행 번호다.
 - 상세 `GET /api/sites/{id}`는 재방문 대상에 `fieldRevisit: {reason,checked}`를 포함한다. 로그인한 사용자는 `PUT /api/sites/{id}/field-revisit-check`에 CSRF와 `{checked: true|false}`를 보내 체크 상태를 바꾼다. 해당 수용가에 재방문 건이 없으면 404다.
 - 지도 `GET /api/map-sites`의 `revisitStatus`는 대상에 따라 `PENDING`, `CHECKED`, `null`이다. 재방문 마커는 검침 상태와 독립적으로 표시되며 3등급 별표보다 우선한다. `GET /api/map-sites`와 `GET /api/map-clusters`에 `revisitOnly=true`를 지정하면 좌표가 있는 재방문 대상만 조회한다. 사유는 상세에서만 반환한다.
+
+### 호폐조사 모드
+
+- 지도 개별 조회와 구역별 집계에 `closedSurvey=true`를 사용하면 호폐·호폐 재방문 중 시작검침완료 및 검침완료를 제외한다. 시작검침완료 기준은 시작 기록과 원경·시작 근경 사진이다.
+- 개별 마커의 `closedSurveyStatus`는 조사 완료 시 `DONE`(초록), 원경 사진이 있으면 `FIRST_VISIT`(노랑), 나머지는 `PENDING`(회색)이다. 일반 지도에서는 이 값이 null이다.
+- 로그인 사용자와 CSRF가 필요한 `PUT /api/sites/{id}/closed-survey`에 `{checked: true|false}`를 보내 완료 또는 해제한다. 완료 시 담당자와 시각을 저장하고 수용가 상세에서 `closedSurveyChecked: true`를 반환한다. 호폐·호폐 재방문 외의 특이사항으로 변경하면 완료 표시를 지운다.

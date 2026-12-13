@@ -1,3 +1,4 @@
+import { ClosedSurveyCheck } from '../components/ClosedSurveyCheck';
 import { useSession } from '../context/session';
 import { saveSite } from '../offline/storage';
 import { ConsumerNumberEditor } from '../components/ConsumerNumberEditor';
@@ -92,6 +93,7 @@ export function SiteDetailPage() {
       </section>
       <div className="detail-layout">
         <div className="detail-main">
+          <ClosedSurveyCheck site={site} key={site.id} />
           {site.fieldRevisit && (
             <FieldRevisitNotice key={site.id} siteId={site.id} revisit={site.fieldRevisit} />
           )}
