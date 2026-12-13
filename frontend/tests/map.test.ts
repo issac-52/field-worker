@@ -118,6 +118,17 @@ describe('map without network', () => {
     expect(mapMarker({ inspections: {} }).zIndex > mapMarker(complete).zIndex).toBeTruthy();
     expect(!mapMarker(complete).content.includes('<b ')).toBeTruthy();
   });
+  it('prioritizes the closed survey stage over grades and revisit markers', () => {
+    const first = mapMarkerForStatus('TODO', 'HOPE', true, true, 'CHECKED', 'FIRST_VISIT');
+    expect(first.content).toContain('survey-first');
+    expect(first.label).toContain('1차 방문');
+    const done = mapMarkerForStatus('TODO', 'HOPE_REVISIT', true, false, 'PENDING', 'DONE');
+    expect(done.content).toContain('survey-done');
+    expect(done.label).toContain('조사 완료');
+    expect(mapMarkerForStatus('TODO', 'HOPE', false, false, null, 'PENDING').content).toContain(
+      'survey-pending',
+    );
+  });
   it('shows field revisit independently of inspection and grade-three completion', () => {
     const started = mapMarkerForStatus('IN_PROGRESS', undefined, true, true, 'PENDING');
     expect(started.label).toBe('현장재방문 · 시작검침완료');

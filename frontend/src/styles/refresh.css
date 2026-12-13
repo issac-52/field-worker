@@ -713,12 +713,41 @@ tbody tr:hover {
   text-shadow: 0 0 2px #fff;
 }
 
-.map-revisit-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 44px;
-  font-weight: 600;
+.map-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 10px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+.map-modes button {
+  min-height: 40px;
+  padding-inline: 4px;
+}
+.map-legend .survey-pending::before,
+.inspection-marker.survey-pending span {
+  background: #64748b;
+}
+.map-legend .survey-first::before,
+.inspection-marker.survey-first span {
+  background: #facc15;
+  color: #422006;
+}
+.map-legend .survey-done::before,
+.inspection-marker.survey-done span {
+  background: #15803d;
+  color: white;
+}
+.inspection-marker.survey-first span,
+.inspection-marker.survey-done span {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .inspection-marker.field-revisit span,

@@ -26,6 +26,84 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   String number;
 
   @Test
+  void closedSurveyUsesOverviewAndFiltersClustersAndMarkersBeforePagination() throws Exception {
+    String bounds = "?south=37.41&north=37.43&west=127.41&east=127.43&zoom=16";
+    String markers = "/api/map-sites" + bounds + "&closedSurvey=true";
+    String clusters = "/api/map-clusters" + bounds + "&closedSurvey=true";
+    jdbc.update(
+        "update worksites set latitude=37.42,longitude=127.42,special_condition='HOPE' where id=?",
+        site);
+    jdbc.update(
+        """
+        insert into worksites(consumer_number,source_cells,source_sheet,source_row,import_job_id,latitude,longitude)
+        select ?,'{}','Test',3,import_job_id,37.42,127.42 from worksites where id=?
+        """,
+        UUID.randomUUID().toString(),
+        site);
+    mvc.perform(get(markers).with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items.length()").value(1))
+        .andExpect(jsonPath("$.data.items[0].closedSurveyStatus").value("PENDING"));
+    jdbc.update(
+        """
+        insert into photos(site_id,slot,object_key,content_type,size_bytes,uploaded_by)
+        values(?,'OVERVIEW',?,'image/jpeg',1,?)
+        """,
+        site,
+        UUID.randomUUID().toString(),
+        actor.id());
+    mvc.perform(get(markers).with(user(actor)))
+        .andExpect(jsonPath("$.data.items[0].closedSurveyStatus").value("FIRST_VISIT"));
+    String endpoint = "/api/sites/" + site + "/closed-survey";
+    mvc.perform(
+            put(endpoint)
+                .with(user(actor))
+                .contentType("application/json")
+                .content("{\"checked\":true}"))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            put(endpoint)
+                .with(user(actor))
+                .with(csrf())
+                .contentType("application/json")
+                .content("{\"checked\":true}"))
+        .andExpect(status().isOk());
+    mvc.perform(get(markers).with(user(actor)))
+        .andExpect(jsonPath("$.data.items[0].closedSurveyStatus").value("DONE"));
+    mvc.perform(get("/api/sites/" + site).with(user(actor)))
+        .andExpect(jsonPath("$.data.closedSurveyChecked").value(true));
+    mvc.perform(
+            put(endpoint)
+                .with(user(actor))
+                .with(csrf())
+                .contentType("application/json")
+                .content("{\"checked\":false}"))
+        .andExpect(status().isOk());
+    mvc.perform(get(markers).with(user(actor)))
+        .andExpect(jsonPath("$.data.items[0].closedSurveyStatus").value("FIRST_VISIT"));
+    mvc.perform(get(clusters).with(user(actor))).andExpect(jsonPath("$.data.total").value(1));
+    jdbc.update(
+        """
+        insert into inspections(site_id,phase,inspection_date,reading,worker_id,fee)
+        values(?,'START','2026-12-13',1,?,0)
+        """,
+        site,
+        actor.id());
+    jdbc.update(
+        """
+        insert into photos(site_id,slot,object_key,content_type,size_bytes,uploaded_by)
+        values(?,'START_CLOSEUP',?,'image/jpeg',1,?)
+        """,
+        site,
+        UUID.randomUUID().toString(),
+        actor.id());
+    mvc.perform(get(markers).with(user(actor))).andExpect(jsonPath("$.data.items").isEmpty());
+    mvc.perform(get(clusters).with(user(actor))).andExpect(jsonPath("$.data.total").value(0));
+    mvc.perform(get("/api/map-sites" + bounds).with(user(actor)))
+        .andExpect(jsonPath("$.data.items.length()").value(2));
+  }
+
+  @Test
   void fieldRevisitUploadAndCheckRemainIndependentOfCompletedStartInspection() throws Exception {
     long adminId =
         jdbc.queryForObject(

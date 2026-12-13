@@ -2,14 +2,28 @@ import { http } from 'msw';
 import { store } from '../store';
 import { ok, err, isAdmin, publicSite, feeFor } from '../http';
 import { filterSites, paginate, summarize } from '../queries';
-import type { SiteVisit, Phase, SitePhoto } from '../../types';
+import type { Site, SiteVisit, Phase, SitePhoto } from '../../types';
 import { validViewport, validMapArea } from '../../lib/mapViewport';
 import { hasCoordinates } from '../../lib/coordinates';
 import { statusOf, hasRequiredStartPhotos, PHOTO_SLOTS } from '../../types';
 import { blocks } from '../data';
 import { SPECIAL_CONDITIONS, conditionPayload } from '../../lib/specialCondition';
 
+function closedSurveyTarget(site: Site) {
+  return (
+    statusOf(site) === 'TODO' &&
+    ['HOPE', 'HOPE_REVISIT'].includes(site.specialCondition?.code ?? '')
+  );
+}
+
 export const sitesHandlers = [
+  http.put('/api/sites/:id/closed-survey', async ({ request, params }) => {
+    const site = store.sites.find((s) => s.id === Number(params.id));
+    if (!site || !closedSurveyTarget(site)) return err('호폐조사 대상인지 다시 확인하세요.', 409);
+    const { checked } = (await request.json()) as { checked: boolean };
+    site.closedSurveyChecked = checked;
+    return ok({ checked });
+  }),
   http.get('/api/map-clusters', ({ request }) => {
     const p = new URL(request.url).searchParams;
     const v = {
@@ -25,6 +39,7 @@ export const sitesHandlers = [
       { x: number; y: number; count: number; latitude: number; longitude: number }
     >();
     for (const site of store.sites.filter(hasCoordinates)) {
+      if (p.get('closedSurvey') === 'true' && !closedSurveyTarget(site)) continue;
       if (
         site.latitude < v.south ||
         site.latitude > v.north ||
@@ -61,6 +76,7 @@ export const sitesHandlers = [
     if (!validViewport(v)) return err('지도를 더 확대해 주세요.', 400);
     const items = store.sites
       .filter(hasCoordinates)
+      .filter((s) => p.get('closedSurvey') !== 'true' || closedSurveyTarget(s))
       .filter(
         (s) =>
           s.latitude >= v.south &&
@@ -75,6 +91,14 @@ export const sitesHandlers = [
         longitude: s.longitude,
         status: statusOf(s),
         conditionCode: s.specialCondition?.code,
+        closedSurveyStatus:
+          p.get('closedSurvey') === 'true'
+            ? s.closedSurveyChecked
+              ? 'DONE'
+              : s.photos.some((photo) => photo.slot === 'OVERVIEW')
+                ? 'FIRST_VISIT'
+                : 'PENDING'
+            : null,
       }));
     return ok({ items: items.length > 500 ? [] : items, truncated: items.length > 500 });
   }),
@@ -137,6 +161,7 @@ export const sitesHandlers = [
       )
         return err('입력값을 확인하세요.');
       const value = conditionPayload(body.code, body.description ?? '');
+      if (value.code !== 'HOPE' && value.code !== 'HOPE_REVISIT') site.closedSurveyChecked = false;
       site.specialCondition = {
         ...value,
         label: SPECIAL_CONDITIONS[value.code as keyof typeof SPECIAL_CONDITIONS],
