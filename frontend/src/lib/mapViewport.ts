@@ -11,6 +11,7 @@ export type MapSite = {
   latitude: number;
   longitude: number;
   conditionCode?: string;
+  closedSurveyStatus?: 'PENDING' | 'FIRST_VISIT' | 'DONE' | null;
   gradeThree?: boolean;
   gradeThreeChecked?: boolean;
   revisitStatus?: 'PENDING' | 'CHECKED' | null;
