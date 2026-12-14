@@ -677,6 +677,15 @@ tbody tr:hover {
 .map-legend span[data-condition]::before {
   background: var(--condition-marker);
 }
+.inspection-marker[data-condition='HOPE_REVISIT'],
+.map-legend span[data-condition='HOPE_REVISIT'] {
+  --condition-marker: #1e3a8a;
+}
+.inspection-marker[data-condition='HOPE_REVISIT'] span,
+.map-legend span[data-condition='HOPE_REVISIT']::before {
+  border-radius: 3px;
+  outline: 2px solid #1e3a8a;
+}
 .map-legend {
   flex-wrap: wrap;
 }
