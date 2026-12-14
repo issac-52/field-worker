@@ -8,9 +8,9 @@ const states = {
   DONE: { label: '검침완료', className: 'complete', zIndex: 100 },
 };
 const surveyStates = {
-  PENDING: { label: '호폐 · 원경 없음', className: 'survey-pending', symbol: '', zIndex: 600 },
-  FIRST_VISIT: { label: '호폐 · 1차 방문', className: 'survey-first', symbol: '1', zIndex: 700 },
-  DONE: { label: '호폐 · 조사 완료', className: 'survey-done', symbol: '✓', zIndex: 500 },
+  PENDING: { label: '원경 없음', className: 'survey-pending', symbol: '', zIndex: 600 },
+  FIRST_VISIT: { label: '1차 방문', className: 'survey-first', symbol: '1', zIndex: 700 },
+  DONE: { label: '조사 완료', className: 'survey-done', symbol: '✓', zIndex: 500 },
 };
 export function mapMarker(site: InspectionStatusInput) {
   return mapMarkerForStatus(statusOf(site), site.specialCondition?.code);
@@ -23,35 +23,41 @@ export function mapMarkerForStatus(
   revisitStatus?: MapSite['revisitStatus'],
   closedSurveyStatus?: MapSite['closedSurveyStatus'],
 ) {
-  if (closedSurveyStatus) {
-    const { label, className, symbol, zIndex } = surveyStates[closedSurveyStatus];
+  const condition = highlightedCondition(code);
+  // Only known condition codes and fixed labels can enter the map SDK's HTML.
+  function marker(label: string, className: string, symbol: string, zIndex: number) {
+    const attribute = condition ? ` data-condition="${condition}"` : '';
     return {
       label,
       zIndex,
-      content: `<button type="button" class="inspection-marker ${className}" aria-label="${label}"><span aria-hidden="true">${symbol}</span></button>`,
+      content: `<button type="button" class="inspection-marker ${className}"${attribute} aria-label="${label}"><span aria-hidden="true">${symbol}</span></button>`,
     };
   }
+
+  if (closedSurveyStatus) {
+    const stage = surveyStates[closedSurveyStatus];
+    const visit =
+      condition === 'HOPE_REVISIT' ? SPECIAL_CONDITIONS.HOPE_REVISIT : SPECIAL_CONDITIONS.HOPE;
+    return marker(`${visit} · ${stage.label}`, stage.className, stage.symbol, stage.zIndex);
+  }
   const state = states[status];
-  const condition = highlightedCondition(code);
   const statusLabel = condition ? SPECIAL_CONDITIONS[condition] : state.label;
   if (revisitStatus) {
     const checked = revisitStatus === 'CHECKED';
-    const label = `현장재방문${checked ? ' 체크완료' : ''} · ${statusLabel}`;
-    return {
-      label,
-      zIndex: checked ? 650 : 700,
-      content: `<button type="button" class="inspection-marker field-revisit${checked ? ' field-revisit-checked' : ''}" aria-label="${label}"><span aria-hidden="true">${checked ? '✓' : '↻'}</span></button>`,
-    };
+    return marker(
+      `현장재방문${checked ? ' 체크완료' : ''} · ${statusLabel}`,
+      checked ? 'field-revisit field-revisit-checked' : 'field-revisit',
+      checked ? '✓' : '↻',
+      checked ? 650 : 700,
+    );
   }
-  const showGradeThree = gradeThree && status === 'TODO';
-  const checked = showGradeThree && gradeThreeChecked;
-  const label = showGradeThree
-    ? `${checked ? '3등급 체크완료' : '3등급'} · ${statusLabel}`
-    : statusLabel;
-  return {
-    label,
-    zIndex: showGradeThree ? state.zIndex + 300 : state.zIndex,
-    // Fixed markup only; customer text never enters marker HTML.
-    content: `<button type="button" class="inspection-marker ${state.className}${showGradeThree ? ' grade-three' : ''}${checked ? ' grade-three-checked' : ''}" ${condition ? `data-condition="${condition}"` : ''} aria-label="${label}"><span aria-hidden="true">${showGradeThree ? '★' : ''}</span></button>`,
-  };
+  if (gradeThree && status === 'TODO') {
+    return marker(
+      `${gradeThreeChecked ? '3등급 체크완료' : '3등급'} · ${statusLabel}`,
+      `${state.className} grade-three${gradeThreeChecked ? ' grade-three-checked' : ''}`,
+      '★',
+      state.zIndex + 300,
+    );
+  }
+  return marker(statusLabel, state.className, '', state.zIndex);
 }
