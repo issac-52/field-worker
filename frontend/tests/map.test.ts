@@ -118,6 +118,18 @@ describe('map without network', () => {
     expect(mapMarker({ inspections: {} }).zIndex > mapMarker(complete).zIndex).toBeTruthy();
     expect(!mapMarker(complete).content.includes('<b ')).toBeTruthy();
   });
+  it('distinguishes closed revisits even when a different marker takes priority', () => {
+    for (const stage of ['PENDING', 'FIRST_VISIT', 'DONE'] as const) {
+      const visit = mapMarkerForStatus('TODO', 'HOPE', false, false, null, stage);
+      const repeat = mapMarkerForStatus('TODO', 'HOPE_REVISIT', false, false, null, stage);
+      expect(repeat.label).toBe(visit.label.replace('호폐', '호폐 재방문'));
+      expect(repeat.content).toContain('data-condition="HOPE_REVISIT"');
+      expect(visit.content).not.toContain('HOPE_REVISIT');
+    }
+    expect(mapMarkerForStatus('TODO', 'HOPE_REVISIT', false, false, 'PENDING').content).toContain(
+      'data-condition="HOPE_REVISIT"',
+    );
+  });
   it('prioritizes the closed survey stage over grades and revisit markers', () => {
     const first = mapMarkerForStatus('TODO', 'HOPE', true, true, 'CHECKED', 'FIRST_VISIT');
     expect(first.content).toContain('survey-first');
