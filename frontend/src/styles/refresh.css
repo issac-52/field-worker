@@ -650,7 +650,7 @@ tbody tr:hover {
 }
 .compact-filters {
   gap: 5px;
-  margin-top: 10px;
+  margin-block: 10px;
 }
 .compact-filters button {
   min-height: 32px;
@@ -823,4 +823,7 @@ tbody tr:hover {
   margin: 0.25rem 0 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.map-priority button[aria-pressed='false'] {
+  background: #f1f5f9;
 }
