@@ -4,7 +4,15 @@ import { WorksiteRegistration } from '../components/WorksiteRegistration';
 import { ImportPanel } from '../components/ImportPanel';
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
-import { ArrowRight, Coins, FileText, Users, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  Coins,
+  FileSpreadsheet,
+  FileText,
+  UserPlus,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import { useWork } from '../context/work';
 
 const CARDS = [
@@ -56,24 +64,49 @@ export function AdminPage() {
   return (
     <>
       <h1 className="sr-only">관리자 메뉴</h1>
-      {role === 'ADMIN' && !__MOCKS_ENABLED__ && (
-        <div className="mb-3">
-          <Button onClick={() => setRegistrationOpen(true)}>수용가 신규 등록</Button>
-          {registrationOpen && <WorksiteRegistration onClose={() => setRegistrationOpen(false)} />}
-        </div>
-      )}
       {!__MOCKS_ENABLED__ && (
-        <details className="admin-disclosure">
-          <summary>수용가 Excel 등록</summary>
-          <ImportPanel />
-        </details>
+        <section className="admin-tools" aria-labelledby="admin-tools-heading">
+          <h2 id="admin-tools-heading" className="admin-section-title">
+            수용가 데이터 등록
+          </h2>
+          {role === 'ADMIN' && (
+            <>
+              <Button
+                variant="ghost"
+                className="admin-card"
+                onClick={() => setRegistrationOpen(true)}
+              >
+                <span className="quick-icon mint">
+                  <UserPlus size={24} />
+                </span>
+                <b>수용가 신규 등록</b>
+                <small>새주소로 한 건 직접 등록</small>
+                <ArrowRight size={19} />
+              </Button>
+              {registrationOpen && (
+                <WorksiteRegistration onClose={() => setRegistrationOpen(false)} />
+              )}
+            </>
+          )}
+          <details className="admin-disclosure admin-tool">
+            <summary>
+              <span className="quick-icon blue">
+                <FileSpreadsheet size={24} />
+              </span>
+              <b>수용가 Excel 등록</b>
+              <small>일괄 등록 · 기본정보 업데이트 · 정리</small>
+            </summary>
+            <ImportPanel />
+          </details>
+          {role === 'ADMIN' && (
+            <>
+              <MapGradeUpload />
+              <FieldRevisitUpload />
+            </>
+          )}
+        </section>
       )}
-      {role === 'ADMIN' && !__MOCKS_ENABLED__ && (
-        <>
-          <MapGradeUpload />
-          <FieldRevisitUpload />
-        </>
-      )}
+      <h2 className="admin-section-title">관리 메뉴</h2>
       <div className="admin-grid">
         {CARDS.filter((card) => !__MOCKS_ENABLED__ || card.page !== 'photo-history').map(
           ({ page, label, description, color, Icon }) => (

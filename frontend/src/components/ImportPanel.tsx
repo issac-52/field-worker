@@ -108,8 +108,8 @@ export function ImportPanel() {
       (row) => !['ALREADY_EXISTS', 'HIDDEN_ROW'].includes(row.reason),
     );
   return (
-    <section className="panel import-panel">
-      <h2>수용가 Excel 등록</h2>
+    <section className="import-panel">
+      <h2 className="sr-only">수용가 Excel 등록</h2>
       <div className="import-options">
         <div>
           <label className="field">
@@ -226,7 +226,7 @@ export function ImportPanel() {
             setConfirmation('');
           }}
         />
-        <button disabled={busy || !file}>
+        <Button type="submit" className="primary-btn" disabled={busy || !file}>
           {busy
             ? '처리 중…'
             : mode === 'repair'
@@ -234,7 +234,7 @@ export function ImportPanel() {
               : mode === 'upsert'
                 ? '등록·업데이트'
                 : '등록'}
-        </button>
+        </Button>
       </form>
       {(visibleOnly || finalReconciliation) && (
         <section className="prune-panel" aria-label="수용가 삭제 미리보기">

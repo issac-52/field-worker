@@ -147,6 +147,7 @@ export function GeocodingPanel() {
       </p>
       <div className="geocoding-actions">
         <Button
+          className="primary-btn"
           disabled={busy || !validFilter || region.trim().length < 2}
           onClick={() => void start()}
         >
@@ -154,6 +155,7 @@ export function GeocodingPanel() {
         </Button>
         {busy && (
           <Button
+            className="outline-btn"
             variant="outline"
             onClick={() => {
               stop.current = true;

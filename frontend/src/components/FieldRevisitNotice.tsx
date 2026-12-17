@@ -17,6 +17,7 @@ export function FieldRevisitNotice({
       <div className="panel-title">
         <h3>{checked ? '현장재방문 체크완료' : '현장재방문 필요'}</h3>
         <Button
+          className={checked ? 'outline-btn' : 'primary-btn'}
           type="button"
           size="sm"
           variant={checked ? 'outline' : 'default'}

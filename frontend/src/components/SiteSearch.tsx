@@ -128,22 +128,24 @@ export function SiteSearch() {
               <option value="END">내가 종료검침한 수용가</option>
             </select>
           </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={missingStartPhotos}
-              onChange={(e) => setMissingStartPhotos(e.target.checked)}
-            />
-            시작검침 사진 누락 (원경 또는 시작 근경)
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={missingCoordinates}
-              onChange={(e) => setMissingCoordinates(e.target.checked)}
-            />
-            좌표 없음 (지도에 표시되지 않는 수용가)
-          </label>
+          <div className="filter-checks">
+            <label title="시작검침 기록은 있지만 원경 또는 시작 근경 사진이 없는 수용가">
+              <input
+                type="checkbox"
+                checked={missingStartPhotos}
+                onChange={(e) => setMissingStartPhotos(e.target.checked)}
+              />
+              시작 사진 누락
+            </label>
+            <label title="좌표가 없어 지도에 표시되지 않는 수용가">
+              <input
+                type="checkbox"
+                checked={missingCoordinates}
+                onChange={(e) => setMissingCoordinates(e.target.checked)}
+              />
+              좌표 없음
+            </label>
+          </div>
         </div>
       </details>
     </>

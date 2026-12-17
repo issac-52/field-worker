@@ -214,7 +214,12 @@ export function HwpxDownloads({
         >
           검침카드 생성 요청
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => void downloadPhotos()}>
+        <Button
+          className="outline-btn"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void downloadPhotos()}
+        >
           사진만 ZIP 다운로드
         </Button>
         <p className="form-help">

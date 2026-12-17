@@ -722,32 +722,6 @@ tbody tr:hover {
   text-shadow: 0 0 2px #fff;
 }
 
-.map-modes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 10px;
-  padding: 3px;
-  border-radius: 10px;
-  background: #f1f5f9;
-}
-.map-modes button {
-  min-height: 40px;
-  padding-inline: 4px;
-}
-.map-priority {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 10px 10px;
-  font-size: 0.8125rem;
-  color: #475569;
-}
-.map-priority span {
-  margin-right: auto;
-}
-.map-priority button {
-  min-height: 36px;
-}
 .map-legend .survey-pending::before,
 .inspection-marker.survey-pending span {
   background: #64748b;
@@ -823,9 +797,6 @@ tbody tr:hover {
   margin: 0.25rem 0 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.map-priority button[aria-pressed='false'] {
-  background: #f1f5f9;
 }
 
 /* Collapsible legend: only the summary takes taps so the map underneath stays draggable. */

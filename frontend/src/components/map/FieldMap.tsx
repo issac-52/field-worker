@@ -285,7 +285,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         </Button>
       )}
       {sdk && !error && (
-        <div className="map-modes" role="group" aria-label="지도 표시 방식">
+        <div className="filters compact-filters map-modes" role="group" aria-label="지도 표시 방식">
           {(
             [
               ['all', '전체'],
@@ -296,8 +296,8 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
             <Button
               key={value}
               type="button"
-              size="sm"
-              variant={mode === value ? 'default' : 'ghost'}
+              variant="ghost"
+              className={mode === value ? 'selected' : ''}
               aria-pressed={mode === value}
               onClick={() => {
                 setMode(value);
@@ -310,29 +310,31 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         </div>
       )}
       {sdk && !error && mode === 'all' && (
-        <div
-          className="map-priority"
-          role="group"
-          aria-label="3등급과 현장재방문이 겹칠 때 우선 표시"
-        >
-          <span>겹칠 때 우선 표시</span>
-          {(
-            [
-              ['revisit', '현장재방문'],
-              ['grade', '3등급'],
-            ] as const
-          ).map(([value, label]) => (
-            <Button
-              key={value}
-              type="button"
-              size="sm"
-              variant={priority === value ? 'default' : 'ghost'}
-              aria-pressed={priority === value}
-              onClick={() => choosePriority(value)}
-            >
-              {label}
-            </Button>
-          ))}
+        <div className="map-priority">
+          <span id="map-priority-label">3등급·재방문 겹칠 때</span>
+          <div
+            className="filters compact-filters"
+            role="group"
+            aria-labelledby="map-priority-label"
+          >
+            {(
+              [
+                ['revisit', '재방문 먼저'],
+                ['grade', '3등급 먼저'],
+              ] as const
+            ).map(([value, label]) => (
+              <Button
+                key={value}
+                type="button"
+                variant="ghost"
+                className={priority === value ? 'selected' : ''}
+                aria-pressed={priority === value}
+                onClick={() => choosePriority(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
         </div>
       )}
       {sdk && !error && (

@@ -14,6 +14,7 @@ export function ClosedSurveyCheck({ site }: { site: Site }) {
       <div className="panel-title">
         <strong>호폐조사 · {checked ? '완료' : first ? '1차 방문' : '원경 없음'}</strong>
         <Button
+          className={checked ? 'outline-btn' : 'primary-btn'}
           type="button"
           size="sm"
           disabled={busy}
