@@ -18,6 +18,8 @@ export function SiteSearch() {
     setOwnWork,
     missingStartPhotos,
     setMissingStartPhotos,
+    missingCoordinates,
+    setMissingCoordinates,
     workDate,
     setWorkDate,
     specialCondition,
@@ -63,6 +65,7 @@ export function SiteSearch() {
             filter !== '전체',
             ownWork,
             missingStartPhotos,
+            missingCoordinates,
             workDate,
             specialCondition,
           ].filter(Boolean).length || ''}
@@ -132,6 +135,14 @@ export function SiteSearch() {
               onChange={(e) => setMissingStartPhotos(e.target.checked)}
             />
             시작검침 사진 누락 (원경 또는 시작 근경)
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={missingCoordinates}
+              onChange={(e) => setMissingCoordinates(e.target.checked)}
+            />
+            좌표 없음 (지도에 표시되지 않는 수용가)
           </label>
         </div>
       </details>

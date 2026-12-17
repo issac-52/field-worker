@@ -76,7 +76,7 @@ JSON 응답은 `success/code/message/data`다. 로그인만 form-urlencoded를 �
 | Excel | GET `/api/exports/sites.xlsx` | ADMIN; 실제 XLSX 스트리밍 |
 | 기존 Export 계약 | GET `/api/exports/sites` | ADMIN; 기존 PageResponse와 photoSlots |
 
-목록·요약은 블록, 검색어(`q`), 상태, 내 작업(`ownWork`), 검침일(`workDate`), 시작 사진 누락(`missingStartPhotos`), 특이사항(`specialCondition`) 조건을 받는다. START 기록과 원경·시작 근경 사진이 모두 있으면 시작검침완료이며 END 기록이 있으면 검침완료다. 지도는 현재 화면 영역의 좌표를 별도로 조회한다. 주소 변환과 지도 조회 조건은 [지도 API 변경 기록](../frontend/API_CONTRACT.md#지도-영역-조회-2026-11-09)을 참고한다.
+목록·요약은 블록, 검색어(`q`), 상태, 내 작업(`ownWork`), 검침일(`workDate`), 시작 사진 누락(`missingStartPhotos`), 좌표 없음(`missingCoordinates`), 특이사항(`specialCondition`) 조건을 받는다. START 기록과 원경·시작 근경 사진이 모두 있으면 시작검침완료이며 END 기록이 있으면 검침완료다. 지도는 현재 화면 영역의 좌표를 별도로 조회한다. 주소 변환과 지도 조회 조건은 [지도 API 변경 기록](../frontend/API_CONTRACT.md#지도-영역-조회-2026-11-09)을 참고한다.
 
 정산 필터는 중/소블록, workerId, phase, startDate/endDate(양끝 포함), page/pageSize. 확정 시 날짜·금액을 별도 스냅샷으로 보존하므로 이후 검침 정정으로 정산 기간/금액이 바뀌지 않는다. 검침 내용 정정과 단가 설정은 분리된다. 취소·재개방은 제공하지 않는다.
 

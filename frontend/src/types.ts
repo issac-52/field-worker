@@ -144,6 +144,7 @@ export type SiteFilter = BlockFilter & {
   workDate?: string;
   specialCondition?: string;
   missingStartPhotos?: boolean;
+  missingCoordinates?: boolean;
   q?: string;
   status?: 'TODO' | 'IN_PROGRESS' | 'DONE';
   inspectionPhase?: Phase;
