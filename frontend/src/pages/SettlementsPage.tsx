@@ -171,12 +171,14 @@ ${action} 처리할까요?`)
           <p>조사자 또는 검침 기간을 선택하면 조회 조건에 맞는 전체 페이지의 검침을 처리합니다.</p>
           <div className="settlement-batch-actions">
             <Button
+              className="primary-btn"
               disabled={!canProcess || busy || loading}
               onClick={() => void transition(false)}
             >
               정산 확정
             </Button>
             <Button
+              className="outline-btn"
               variant="outline"
               disabled={!canProcess || busy || loading}
               onClick={() => void transition(true)}

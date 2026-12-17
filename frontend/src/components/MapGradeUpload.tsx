@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { call } from '../api/client';
 import { useSaveAction } from '../hooks/useSaveAction';
 import { Button } from './ui/button';
+import { Star } from 'lucide-react';
 
 type Result = { requested: number; matched: number; withCoordinates: number; unmatched: number };
 
@@ -10,10 +11,16 @@ export function MapGradeUpload() {
   const [result, setResult] = useState<Result>();
   const { busy, error, save } = useSaveAction();
   return (
-    <details className="admin-disclosure">
-      <summary>지도 3등급 표시 등록</summary>
+    <details className="admin-disclosure admin-tool">
+      <summary>
+        <span className="quick-icon amber">
+          <Star size={24} />
+        </span>
+        <b>지도 3등급 표시 등록</b>
+        <small>순위 엑셀로 지도의 ★ 표시 교체</small>
+      </summary>
       <form
-        className="panel admin-pad"
+        className="upload-form"
         onSubmit={(event) => {
           event.preventDefault();
           if (!file || !window.confirm('지도의 3등급 표시를 이 파일의 명단으로 교체할까요?'))
@@ -42,7 +49,7 @@ export function MapGradeUpload() {
             }}
           />
         </label>
-        <Button type="submit" disabled={!file || busy}>
+        <Button type="submit" className="primary-btn" disabled={!file || busy}>
           {busy ? '적용 중…' : '지도 표시 적용'}
         </Button>
         {error && (

@@ -163,3 +163,22 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Worker shortcuts: keep the label and count on one line instead of wrapping per character. */
+.own-count > div > button {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  white-space: nowrap;
+}
+.own-count > div > button strong {
+  display: inline;
+  margin: 0 0 0 auto;
+  font-size: 22px;
+}
+@media (max-width: 760px) {
+  .own-count > div:has(> button) {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

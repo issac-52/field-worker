@@ -185,7 +185,7 @@ export function SiteDetailPage() {
           )}
           {user && (
             <div className="offline-prepare">
-              <Button variant="outline" onClick={openOffline}>
+              <Button className="outline-btn" variant="outline" onClick={openOffline}>
                 오프라인 전송 대기 확인
               </Button>
             </div>

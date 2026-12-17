@@ -129,7 +129,7 @@ export function HomePage() {
         </div>
       </section>
       <section className="section-heading spaced">
-        <h3 className="sr-only">검침 대상</h3>
+        <h3>검침 대상</h3>
         <Button variant="ghost" className="text-btn" onClick={() => openSiteList()}>
           전체보기
           <ArrowRight size={15} />

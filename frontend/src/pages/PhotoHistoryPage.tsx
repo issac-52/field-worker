@@ -87,8 +87,10 @@ export function PhotoHistoryPage() {
           소블록
           <input name="smallBlockId" placeholder="소블록명" />
         </label>
-        <Button type="submit">조회</Button>
-        <Button type="reset" variant="outline">
+        <Button className="primary-btn" type="submit">
+          조회
+        </Button>
+        <Button className="outline-btn" type="reset" variant="outline">
           초기화
         </Button>
       </form>
@@ -96,7 +98,10 @@ export function PhotoHistoryPage() {
         <p role="status">불러오는 중…</p>
       ) : history.isError ? (
         <p role="alert">
-          {history.error.message} <Button onClick={() => void history.refetch()}>다시 시도</Button>
+          {history.error.message}{' '}
+          <Button className="primary-btn" onClick={() => void history.refetch()}>
+            다시 시도
+          </Button>
         </p>
       ) : history.data.items.length === 0 ? (
         <p className="empty">기록된 사진 변경이 없습니다.</p>
@@ -162,11 +167,19 @@ export function PhotoHistoryPage() {
       )}
       {(before || next) && (
         <nav className="pagination" aria-label="이력 페이지">
-          <Button disabled={!before} onClick={() => setCursors((c) => c.slice(0, -1))}>
+          <Button
+            className="primary-btn"
+            disabled={!before}
+            onClick={() => setCursors((c) => c.slice(0, -1))}
+          >
             이전
           </Button>
           <span>{cursors.length + 1} 페이지</span>
-          <Button disabled={!next} onClick={() => next && setCursors((c) => [...c, next])}>
+          <Button
+            className="primary-btn"
+            disabled={!next}
+            onClick={() => next && setCursors((c) => [...c, next])}
+          >
             다음
           </Button>
         </nav>

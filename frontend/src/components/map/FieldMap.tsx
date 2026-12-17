@@ -48,6 +48,10 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
       // Storage can be blocked; the choice still applies until the page reloads.
     }
   }
+  // The legend covers a third of a phone-sized map, so it starts collapsed there.
+  const [legendOpen, setLegendOpen] = useState(
+    () => typeof matchMedia !== 'function' || matchMedia('(min-width: 761px)').matches,
+  );
   const [viewportNotice, setViewportNotice] = useState(
     '지도를 확대하면 이 지역 수용가가 표시됩니다.',
   );
@@ -281,7 +285,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         </Button>
       )}
       {sdk && !error && (
-        <div className="map-modes" role="group" aria-label="지도 표시 방식">
+        <div className="filters compact-filters map-modes" role="group" aria-label="지도 표시 방식">
           {(
             [
               ['all', '전체'],
@@ -292,8 +296,8 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
             <Button
               key={value}
               type="button"
-              size="sm"
-              variant={mode === value ? 'default' : 'ghost'}
+              variant="ghost"
+              className={mode === value ? 'selected' : ''}
               aria-pressed={mode === value}
               onClick={() => {
                 setMode(value);
@@ -306,29 +310,31 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         </div>
       )}
       {sdk && !error && mode === 'all' && (
-        <div
-          className="map-priority"
-          role="group"
-          aria-label="3등급과 현장재방문이 겹칠 때 우선 표시"
-        >
-          <span>겹칠 때 우선 표시</span>
-          {(
-            [
-              ['revisit', '현장재방문'],
-              ['grade', '3등급'],
-            ] as const
-          ).map(([value, label]) => (
-            <Button
-              key={value}
-              type="button"
-              size="sm"
-              variant={priority === value ? 'default' : 'ghost'}
-              aria-pressed={priority === value}
-              onClick={() => choosePriority(value)}
-            >
-              {label}
-            </Button>
-          ))}
+        <div className="map-priority">
+          <span id="map-priority-label">3등급·재방문 겹칠 때</span>
+          <div
+            className="filters compact-filters"
+            role="group"
+            aria-labelledby="map-priority-label"
+          >
+            {(
+              [
+                ['revisit', '재방문 먼저'],
+                ['grade', '3등급 먼저'],
+              ] as const
+            ).map(([value, label]) => (
+              <Button
+                key={value}
+                type="button"
+                variant="ghost"
+                className={priority === value ? 'selected' : ''}
+                aria-pressed={priority === value}
+                onClick={() => choosePriority(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
         </div>
       )}
       {sdk && !error && (
@@ -383,29 +389,37 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         />
         {sdk && !error && (
           <>
-            <div className="map-legend" aria-label="지도 마커 범례">
-              {mode === 'closed' ? (
-                <>
-                  <span className="survey-pending">원경 없음</span>
-                  <span className="survey-first">1차 방문</span>
-                  <span className="survey-done">조사 완료</span>
-                </>
-              ) : (
-                <>
-                  <span className="grade-three">3등급</span>
-                  <span className="grade-three grade-three-checked">3등급 체크완료</span>
-                  <span className="field-revisit">현장재방문</span>
-                  <span className="field-revisit field-revisit-checked">재방문 체크완료</span>
-                  <span className="pending">미처리</span>
-                  <span className="started">시작검침완료</span>
-                  <span className="complete">검침완료</span>
-                  <span data-condition="HOPE">호폐</span>
-                  <span data-condition="LOCATION_UNKNOWN">위치불명</span>
-                  <span data-condition="SURVEY_EXCLUDED">조사제외</span>
-                </>
-              )}
-              <span data-condition="HOPE_REVISIT">호폐 재방문</span>
-            </div>
+            <details
+              className="map-legend"
+              aria-label="지도 마커 범례"
+              open={legendOpen}
+              onToggle={(event) => setLegendOpen(event.currentTarget.open)}
+            >
+              <summary>범례</summary>
+              <div className="map-legend-items">
+                {mode === 'closed' ? (
+                  <>
+                    <span className="survey-pending">원경 없음</span>
+                    <span className="survey-first">1차 방문</span>
+                    <span className="survey-done">조사 완료</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="grade-three">3등급</span>
+                    <span className="grade-three grade-three-checked">3등급 체크완료</span>
+                    <span className="field-revisit">현장재방문</span>
+                    <span className="field-revisit field-revisit-checked">재방문 체크완료</span>
+                    <span className="pending">미처리</span>
+                    <span className="started">시작검침완료</span>
+                    <span className="complete">검침완료</span>
+                    <span data-condition="HOPE">호폐</span>
+                    <span data-condition="LOCATION_UNKNOWN">위치불명</span>
+                    <span data-condition="SURVEY_EXCLUDED">조사제외</span>
+                  </>
+                )}
+                <span data-condition="HOPE_REVISIT">호폐 재방문</span>
+              </div>
+            </details>
             <Button
               variant="ghost"
               className={`map-gps map-icon-button${location.position ? ' located' : ''}`}

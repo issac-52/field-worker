@@ -46,7 +46,13 @@ function DraftReading({
       {draft && (
         <p>
           전송 대기 {draft.date} · 지침 {draft.reading}{' '}
-          <Button variant="outline" size="sm" disabled={busy} onClick={discard}>
+          <Button
+            className="outline-btn"
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={discard}
+          >
             대기 검침 삭제
           </Button>
         </p>
@@ -76,7 +82,7 @@ function DraftReading({
               onChange={(e) => setReading(e.target.value)}
             />
           </label>
-          <Button type="submit" disabled={busy}>
+          <Button className="primary-btn" type="submit" disabled={busy}>
             기기에 임시 저장
           </Button>
         </form>
@@ -170,7 +176,7 @@ export function OfflineWorkspace({ exit }: { exit: () => void }) {
     <main className="offline-workspace">
       <div className="offline-heading">
         <h1>오프라인 작업</h1>
-        <Button variant="outline" disabled={busy} onClick={exit}>
+        <Button className="outline-btn" variant="outline" disabled={busy} onClick={exit}>
           온라인 화면으로
         </Button>
       </div>
@@ -271,6 +277,7 @@ export function OfflineWorkspace({ exit }: { exit: () => void }) {
                 <DraftPhoto blob={photo.blob} label={PHOTO_LABEL[key as PhotoSlot]} />
                 <span>{PHOTO_LABEL[key as PhotoSlot]} · 전송 대기</span>
                 <Button
+                  className="outline-btn"
                   variant="outline"
                   size="sm"
                   disabled={busy}
@@ -327,6 +334,7 @@ export function OfflineWorkspace({ exit }: { exit: () => void }) {
           </section>
           <div className="offline-heading">
             <Button
+              className="primary-btn"
               disabled={busy || !online || pending(site.draft) === 0}
               onClick={() =>
                 void run(() => sendSiteDraft(workspace.owner, site), '서버 전송을 확인했습니다.')
@@ -335,6 +343,7 @@ export function OfflineWorkspace({ exit }: { exit: () => void }) {
               {busy ? '처리 중…' : '이 수용가 서버로 전송'}
             </Button>
             <Button
+              className="outline-btn"
               variant="outline"
               disabled={busy || pending(site.draft) > 0}
               onClick={() =>
