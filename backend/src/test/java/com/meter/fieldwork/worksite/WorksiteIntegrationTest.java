@@ -896,9 +896,10 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
     assertUnlocated("S2", 0);
     jdbc.update("update worksites set latitude=0,longitude=0 where id=?", site);
     assertUnlocated("S1", 1);
-    jdbc.update("update worksites set latitude=37.42,longitude=null where id=?", site);
+    jdbc.update("update worksites set latitude=33.21,longitude=null where id=?", site);
     assertUnlocated("S1", 1);
-    jdbc.update("update worksites set latitude=37.42,longitude=127.42 where id=?", site);
+    // Tests share one database: stay outside the map bounds other tests count markers in.
+    jdbc.update("update worksites set latitude=33.21,longitude=126.21 where id=?", site);
     assertUnlocated("S1", 0);
     mvc.perform(get("/api/sites").with(user(actor)).param("q", number))
         .andExpect(jsonPath("$.data.total").value(1));
