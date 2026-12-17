@@ -39,6 +39,7 @@ export function useWorkController() {
   const [filter, setFilter] = useState('전체');
   const [ownWork, setOwnWork] = useState<SiteFilter['ownWork']>();
   const [missingStartPhotos, setMissingStartPhotos] = useState(false);
+  const [missingCoordinates, setMissingCoordinates] = useState(false);
   const [workDate, setWorkDate] = useState('');
   const [homeDate, setHomeDate] = useState('');
   const [specialCondition, setSpecialCondition] = useState('');
@@ -48,6 +49,7 @@ export function useWorkController() {
     setWorkDate(condition ? '' : homeDate);
     setSpecialCondition(condition ?? '');
     setMissingStartPhotos(false);
+    setMissingCoordinates(false);
     setFilter('전체');
     setQuery('');
     setSearch('');
@@ -77,6 +79,7 @@ export function useWorkController() {
             workDate: workDate || undefined,
             specialCondition: specialCondition || undefined,
             missingStartPhotos: missingStartPhotos || undefined,
+            missingCoordinates: missingCoordinates || undefined,
           }
         : { workDate: route.page === 'home' ? homeDate || undefined : undefined }),
     }),
@@ -88,6 +91,7 @@ export function useWorkController() {
       filter,
       ownWork,
       missingStartPhotos,
+      missingCoordinates,
       workDate,
       homeDate,
       specialCondition,
@@ -123,6 +127,7 @@ export function useWorkController() {
     setHomeDate('');
     setSpecialCondition('');
     setMissingStartPhotos(false);
+    setMissingCoordinates(false);
     setMiddle('');
     setSmall('');
     setQuery('');
@@ -158,6 +163,8 @@ export function useWorkController() {
     setOwnWork,
     missingStartPhotos,
     setMissingStartPhotos,
+    missingCoordinates,
+    setMissingCoordinates,
     switchDemoRole,
     switchingRole,
     query,

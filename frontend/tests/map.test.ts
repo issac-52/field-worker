@@ -151,6 +151,28 @@ describe('map without network', () => {
     expect(checked.content).toContain('field-revisit-checked');
     expect(checked.content).toContain('✓');
   });
+  it('lets the user choose which marker wins when grade three and field revisit overlap', () => {
+    const byDefault = mapMarkerForStatus('TODO', undefined, true, false, 'PENDING');
+    expect(byDefault.label).toBe('현장재방문 · 미처리');
+    const graded = mapMarkerForStatus('TODO', undefined, true, false, 'PENDING', null, 'grade');
+    expect(graded.label).toBe('3등급 · 현장재방문 · 미처리');
+    expect(graded.content).toContain('grade-three');
+    expect(graded.content).toContain('★');
+    expect(graded.content).not.toContain('field-revisit');
+    expect(mapMarkerForStatus('TODO', undefined, true, true, 'CHECKED', null, 'grade').label).toBe(
+      '3등급 체크완료 · 현장재방문 체크완료 · 미처리',
+    );
+    // The choice only matters for overlaps: no grade marker exists once inspection started.
+    expect(
+      mapMarkerForStatus('IN_PROGRESS', undefined, true, false, 'PENDING', null, 'grade'),
+    ).toEqual(mapMarkerForStatus('IN_PROGRESS', undefined, true, false, 'PENDING'));
+    expect(mapMarkerForStatus('TODO', undefined, false, false, 'PENDING', null, 'grade')).toEqual(
+      mapMarkerForStatus('TODO', undefined, false, false, 'PENDING'),
+    );
+    expect(
+      mapMarkerForStatus('TODO', 'HOPE', true, false, 'PENDING', 'FIRST_VISIT', 'grade').content,
+    ).toContain('survey-first');
+  });
   it('handles SDK deduplication, failures and retries', async () => {
     vi.resetModules();
     vi.useFakeTimers();
@@ -285,4 +307,22 @@ it('colors only the visible grade-three star after the 30m³ check', () => {
   expect(mapMarkerForStatus('IN_PROGRESS', undefined, true, true)).toEqual(
     mapMarkerForStatus('IN_PROGRESS'),
   );
+});
+
+it('filters sites without usable coordinates per block in the demo API', async () => {
+  const { filterSites } = await import('../src/mocks/queries');
+  const [first, second, third] = seedSites.slice(0, 3).map((site) => structuredClone(site));
+  first.latitude = null;
+  second.latitude = 0;
+  second.longitude = 0;
+  second.smallBlockId = 'other-block';
+  const sites = [first, second, third];
+  const ids = (query: string) =>
+    filterSites(sites, new URLSearchParams(query))
+      .map((site) => site.id)
+      .sort();
+  expect(hasCoordinates(third)).toBe(true);
+  expect(ids('missingCoordinates=true')).toEqual([first.id, second.id].sort());
+  expect(ids('missingCoordinates=true&smallBlockId=other-block')).toEqual([second.id]);
+  expect(ids('')).toHaveLength(3);
 });
