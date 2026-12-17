@@ -650,7 +650,7 @@ tbody tr:hover {
 }
 .compact-filters {
   gap: 5px;
-  margin-top: 10px;
+  margin-block: 10px;
 }
 .compact-filters button {
   min-height: 32px;
@@ -823,4 +823,48 @@ tbody tr:hover {
   margin: 0.25rem 0 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.map-priority button[aria-pressed='false'] {
+  background: #f1f5f9;
+}
+
+/* Collapsible legend: only the summary takes taps so the map underneath stays draggable. */
+.map-legend {
+  display: block;
+  max-width: calc(100% - 20px);
+  padding: 0;
+}
+.map-legend > summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.map-legend > summary::before {
+  content: '▸';
+}
+.map-legend[open] > summary::before {
+  content: '▾';
+}
+.map-legend > summary::-webkit-details-marker {
+  display: none;
+}
+.map-legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 0 10px 8px;
+}
+.cluster-summary {
+  gap: 8px;
+  margin: 0 10px 10px;
+  font-size: 13px;
+}
+.cluster-summary strong {
+  flex: 1 1 100%;
 }

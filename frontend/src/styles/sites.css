@@ -236,3 +236,8 @@
   font-size: 0.8rem;
   font-weight: 700;
 }
+
+/* The filter panel is tinted; keep date inputs white like the selects beside them. */
+.site-work-filters input[type='date'] {
+  background: white;
+}
