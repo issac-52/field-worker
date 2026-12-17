@@ -3,6 +3,15 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @source '../';
+/* Without preflight a bare <Button> keeps the browser's outset border and grey face.
+   Reset it in the base layer so variant utilities and the app's own classes still win. */
+@layer base {
+  .ui-button {
+    border: 0 solid transparent;
+    background-color: transparent;
+    color: inherit;
+  }
+}
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;

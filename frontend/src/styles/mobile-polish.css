@@ -250,3 +250,13 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Settlement filters have four fields; the three-column block layout squeezed them. */
+@media (max-width: 760px) {
+  .settlement-filters.block-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .settlement-filters.block-filters > button {
+    grid-column: 1 / -1;
+  }
+}
