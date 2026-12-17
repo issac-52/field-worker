@@ -1,3 +1,4 @@
+import { hasCoordinates } from '../lib/coordinates';
 import { highlightedCondition } from '../lib/specialCondition';
 import { statusOf, isPhaseComplete } from '../types';
 import type { PageResponse, Phase, Site, SiteSummary, SettlementRow } from '../types';
@@ -13,6 +14,7 @@ export function filterSites(sites: Site[], params: URLSearchParams, actor?: numb
   const condition = params.get('specialCondition');
   const own = params.get('ownWork');
   const missing = params.get('missingStartPhotos') === 'true';
+  const unlocated = params.get('missingCoordinates') === 'true';
   return sites
     .filter(
       (s) =>
@@ -30,6 +32,7 @@ export function filterSites(sites: Site[], params: URLSearchParams, actor?: numb
             ['OVERVIEW', 'START_CLOSEUP'].some(
               (slot) => !s.photos.some((photo) => photo.slot === slot),
             ))) &&
+        (!unlocated || !hasCoordinates(s)) &&
         (!middle || s.middleBlockId === middle) &&
         (!small || s.smallBlockId === small) &&
         (!status || (!highlightedCondition(s.specialCondition?.code) && statusOf(s) === status)) &&

@@ -12,6 +12,7 @@ const surveyStates = {
   FIRST_VISIT: { label: '1차 방문', className: 'survey-first', symbol: '1', zIndex: 700 },
   DONE: { label: '조사 완료', className: 'survey-done', symbol: '✓', zIndex: 500 },
 };
+export type MarkerPriority = 'revisit' | 'grade';
 export function mapMarker(site: InspectionStatusInput) {
   return mapMarkerForStatus(statusOf(site), site.specialCondition?.code);
 }
@@ -22,6 +23,7 @@ export function mapMarkerForStatus(
   gradeThreeChecked = false,
   revisitStatus?: MapSite['revisitStatus'],
   closedSurveyStatus?: MapSite['closedSurveyStatus'],
+  priority: MarkerPriority = 'revisit',
 ) {
   const condition = highlightedCondition(code);
   // Only known condition codes and fixed labels can enter the map SDK's HTML.
@@ -42,7 +44,9 @@ export function mapMarkerForStatus(
   }
   const state = states[status];
   const statusLabel = condition ? SPECIAL_CONDITIONS[condition] : state.label;
-  if (revisitStatus) {
+  const graded = gradeThree && status === 'TODO';
+  // Only sites that qualify for both markers are affected by the chosen priority.
+  if (revisitStatus && !(graded && priority === 'grade')) {
     const checked = revisitStatus === 'CHECKED';
     return marker(
       `현장재방문${checked ? ' 체크완료' : ''} · ${statusLabel}`,
@@ -51,9 +55,12 @@ export function mapMarkerForStatus(
       checked ? 650 : 700,
     );
   }
-  if (gradeThree && status === 'TODO') {
+  if (graded) {
+    const revisit = revisitStatus
+      ? ` · 현장재방문${revisitStatus === 'CHECKED' ? ' 체크완료' : ''}`
+      : '';
     return marker(
-      `${gradeThreeChecked ? '3등급 체크완료' : '3등급'} · ${statusLabel}`,
+      `${gradeThreeChecked ? '3등급 체크완료' : '3등급'}${revisit} · ${statusLabel}`,
       `${state.className} grade-three${gradeThreeChecked ? ' grade-three-checked' : ''}`,
       '★',
       state.zIndex + 300,

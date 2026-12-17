@@ -5,10 +5,20 @@ import { call, query } from '../../api/client';
 import { validViewport, validMapArea, MAP_MIN_ZOOM } from '../../lib/mapViewport';
 import type { MapViewport, MapSites, MapCluster } from '../../lib/mapViewport';
 import { mapMarkerForStatus } from '../../lib/mapMarker';
+import type { MarkerPriority } from '../../lib/mapMarker';
 import { loadNaverMaps, MAP_AUTH_ERROR } from '../../lib/naverMaps';
 import type { MapInstance, NaverMaps } from '../../lib/naverMaps';
 import { LocateFixed } from 'lucide-react';
 import { useCurrentLocation } from '../../hooks/useCurrentLocation';
+
+const PRIORITY_KEY = 'fieldwork.map.markerPriority';
+function savedPriority(): MarkerPriority {
+  try {
+    return localStorage.getItem(PRIORITY_KEY) === 'grade' ? 'grade' : 'revisit';
+  } catch {
+    return 'revisit';
+  }
+}
 
 export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
   const clientId = import.meta.env.VITE_NAVER_MAP_CLIENT_ID?.trim() ?? '';
@@ -28,6 +38,16 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
   const [clusterSelection, setClusterSelection] = useState<MapCluster>();
   const [viewport, setViewport] = useState<MapViewport>();
   const [mode, setMode] = useState<'all' | 'revisit' | 'closed'>('all');
+  // A device preference: which marker wins when a site is both 3등급 and 현장재방문.
+  const [priority, setPriority] = useState<MarkerPriority>(savedPriority);
+  function choosePriority(next: MarkerPriority) {
+    setPriority(next);
+    try {
+      localStorage.setItem(PRIORITY_KEY, next);
+    } catch {
+      // Storage can be blocked; the choice still applies until the page reloads.
+    }
+  }
   const [viewportNotice, setViewportNotice] = useState(
     '지도를 확대하면 이 지역 수용가가 표시됩니다.',
   );
@@ -183,6 +203,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
           site.gradeThreeChecked,
           site.revisitStatus,
           site.closedSurveyStatus,
+          mode === 'all' ? priority : 'revisit',
         );
         const marker = new sdk.Marker({
           map,
@@ -204,7 +225,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
       setError('수용가 마커를 표시하지 못했습니다. 아래 목록을 이용하세요.');
     }
     return dispose;
-  }, [sdk, map, valid, clusters]);
+  }, [sdk, map, valid, clusters, mode, priority]);
 
   useEffect(() => {
     if (!sdk || !map || !location.position) return;
@@ -278,6 +299,32 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
                 setMode(value);
                 setClusterSelection(undefined);
               }}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
+      {sdk && !error && mode === 'all' && (
+        <div
+          className="map-priority"
+          role="group"
+          aria-label="3등급과 현장재방문이 겹칠 때 우선 표시"
+        >
+          <span>겹칠 때 우선 표시</span>
+          {(
+            [
+              ['revisit', '현장재방문'],
+              ['grade', '3등급'],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant={priority === value ? 'default' : 'ghost'}
+              aria-pressed={priority === value}
+              onClick={() => choosePriority(value)}
             >
               {label}
             </Button>

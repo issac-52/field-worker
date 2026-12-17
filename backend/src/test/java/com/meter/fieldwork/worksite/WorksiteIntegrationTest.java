@@ -891,6 +891,32 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   }
 
   @Test
+  void missingCoordinatesFilterListsSitesTheMapCannotShowPerBlock() throws Exception {
+    assertUnlocated("S1", 1);
+    assertUnlocated("S2", 0);
+    jdbc.update("update worksites set latitude=0,longitude=0 where id=?", site);
+    assertUnlocated("S1", 1);
+    jdbc.update("update worksites set latitude=37.42,longitude=null where id=?", site);
+    assertUnlocated("S1", 1);
+    jdbc.update("update worksites set latitude=37.42,longitude=127.42 where id=?", site);
+    assertUnlocated("S1", 0);
+    mvc.perform(get("/api/sites").with(user(actor)).param("q", number))
+        .andExpect(jsonPath("$.data.total").value(1));
+  }
+
+  private void assertUnlocated(String smallBlock, int expected) throws Exception {
+    for (String url : java.util.List.of("/api/sites", "/api/site-summary"))
+      mvc.perform(
+              get(url)
+                  .with(user(actor))
+                  .param("q", number)
+                  .param("smallBlockId", smallBlock)
+                  .param("missingCoordinates", "true"))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.data.total").value(expected));
+  }
+
+  @Test
   void preservedExcelDetailsAreAvailableWithoutReimport() throws Exception {
     jdbc.update(
         "update worksites set source_cells=?::jsonb,old_address=? where id=?",

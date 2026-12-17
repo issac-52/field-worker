@@ -57,10 +57,11 @@ public class WorksiteService {
       String status,
       OwnWork ownWork,
       Boolean missingStartPhotos,
+      Boolean missingCoordinates,
       @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate workDate,
       SpecialCondition specialCondition) {
     public Filter(String middleBlockId, String smallBlockId, String q, String status) {
-      this(middleBlockId, smallBlockId, q, status, null, null, null, null);
+      this(middleBlockId, smallBlockId, q, status, null, null, null, null, null);
     }
   }
 
@@ -188,6 +189,11 @@ public class WorksiteService {
               + " (not exists(select 1 from photos p where p.site_id=s.id and p.slot='OVERVIEW') or"
               + " not exists(select 1 from photos p where p.site_id=s.id and"
               + " p.slot='START_CLOSEUP'))");
+    }
+    // Same rule as the map queries: null or (0,0) coordinates never get a marker.
+    if (Boolean.TRUE.equals(filter.missingCoordinates())) {
+      where.append(
+          " and (s.latitude is null or s.longitude is null or (s.latitude=0 and s.longitude=0))");
     }
     if (filter.specialCondition() != null) {
       where.append(" and s.special_condition=:condition");
