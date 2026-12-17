@@ -32,6 +32,7 @@ export function InspectionPanel({
         <h3>검침 기록</h3>
         {showGradeCheck && (
           <Button
+            className={checked ? 'primary-btn' : 'outline-btn'}
             type="button"
             size="sm"
             variant={checked ? 'secondary' : 'outline'}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { call } from '../api/client';
 import { useSaveAction } from '../hooks/useSaveAction';
 import { Button } from './ui/button';
+import { RotateCw } from 'lucide-react';
 
 type Result = {
   requested: number;
@@ -17,10 +18,16 @@ export function FieldRevisitUpload() {
   const [result, setResult] = useState<Result>();
   const { busy, error, save } = useSaveAction();
   return (
-    <details className="admin-disclosure">
-      <summary>현장재방문 명단 등록</summary>
+    <details className="admin-disclosure admin-tool">
+      <summary>
+        <span className="quick-icon amber">
+          <RotateCw size={24} />
+        </span>
+        <b>현장재방문 명단 등록</b>
+        <small>엑셀 명단으로 재방문 대상 교체</small>
+      </summary>
       <form
-        className="panel admin-pad"
+        className="upload-form"
         onSubmit={(event) => {
           event.preventDefault();
           if (
@@ -51,7 +58,7 @@ export function FieldRevisitUpload() {
             }}
           />
         </label>
-        <Button type="submit" disabled={!file || busy}>
+        <Button type="submit" className="primary-btn" disabled={!file || busy}>
           {busy ? '교체 중…' : '현장재방문 명단 교체'}
         </Button>
         {error && (
