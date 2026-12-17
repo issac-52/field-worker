@@ -48,6 +48,10 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
       // Storage can be blocked; the choice still applies until the page reloads.
     }
   }
+  // The legend covers a third of a phone-sized map, so it starts collapsed there.
+  const [legendOpen, setLegendOpen] = useState(
+    () => typeof matchMedia !== 'function' || matchMedia('(min-width: 761px)').matches,
+  );
   const [viewportNotice, setViewportNotice] = useState(
     '지도를 확대하면 이 지역 수용가가 표시됩니다.',
   );
@@ -383,29 +387,37 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
         />
         {sdk && !error && (
           <>
-            <div className="map-legend" aria-label="지도 마커 범례">
-              {mode === 'closed' ? (
-                <>
-                  <span className="survey-pending">원경 없음</span>
-                  <span className="survey-first">1차 방문</span>
-                  <span className="survey-done">조사 완료</span>
-                </>
-              ) : (
-                <>
-                  <span className="grade-three">3등급</span>
-                  <span className="grade-three grade-three-checked">3등급 체크완료</span>
-                  <span className="field-revisit">현장재방문</span>
-                  <span className="field-revisit field-revisit-checked">재방문 체크완료</span>
-                  <span className="pending">미처리</span>
-                  <span className="started">시작검침완료</span>
-                  <span className="complete">검침완료</span>
-                  <span data-condition="HOPE">호폐</span>
-                  <span data-condition="LOCATION_UNKNOWN">위치불명</span>
-                  <span data-condition="SURVEY_EXCLUDED">조사제외</span>
-                </>
-              )}
-              <span data-condition="HOPE_REVISIT">호폐 재방문</span>
-            </div>
+            <details
+              className="map-legend"
+              aria-label="지도 마커 범례"
+              open={legendOpen}
+              onToggle={(event) => setLegendOpen(event.currentTarget.open)}
+            >
+              <summary>범례</summary>
+              <div className="map-legend-items">
+                {mode === 'closed' ? (
+                  <>
+                    <span className="survey-pending">원경 없음</span>
+                    <span className="survey-first">1차 방문</span>
+                    <span className="survey-done">조사 완료</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="grade-three">3등급</span>
+                    <span className="grade-three grade-three-checked">3등급 체크완료</span>
+                    <span className="field-revisit">현장재방문</span>
+                    <span className="field-revisit field-revisit-checked">재방문 체크완료</span>
+                    <span className="pending">미처리</span>
+                    <span className="started">시작검침완료</span>
+                    <span className="complete">검침완료</span>
+                    <span data-condition="HOPE">호폐</span>
+                    <span data-condition="LOCATION_UNKNOWN">위치불명</span>
+                    <span data-condition="SURVEY_EXCLUDED">조사제외</span>
+                  </>
+                )}
+                <span data-condition="HOPE_REVISIT">호폐 재방문</span>
+              </div>
+            </details>
             <Button
               variant="ghost"
               className={`map-gps map-icon-button${location.position ? ' located' : ''}`}
