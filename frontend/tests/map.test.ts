@@ -152,23 +152,37 @@ describe('map without network', () => {
     expect(checked.content).toContain('✓');
   });
   it('lets the user choose which marker wins when grade three and field revisit overlap', () => {
-    const byDefault = mapMarkerForStatus('TODO', undefined, true, false, 'PENDING');
-    expect(byDefault.label).toBe('현장재방문 · 미처리');
-    const graded = mapMarkerForStatus('TODO', undefined, true, false, 'PENDING', null, 'grade');
-    expect(graded.label).toBe('3등급 · 현장재방문 · 미처리');
-    expect(graded.content).toContain('grade-three');
-    expect(graded.content).toContain('★');
-    expect(graded.content).not.toContain('field-revisit');
-    expect(mapMarkerForStatus('TODO', undefined, true, true, 'CHECKED', null, 'grade').label).toBe(
-      '3등급 체크완료 · 현장재방문 체크완료 · 미처리',
+    const star = (status: 'TODO' | 'IN_PROGRESS' | 'DONE', revisit: 'PENDING' | 'CHECKED') =>
+      mapMarkerForStatus(status, undefined, true, false, revisit, null, 'grade');
+    expect(mapMarkerForStatus('TODO', undefined, true, false, 'PENDING').label).toBe(
+      '현장재방문 · 미처리',
     );
-    // The choice only matters for overlaps: no grade marker exists once inspection started.
+    expect(star('TODO', 'PENDING').label).toBe('3등급 · 현장재방문 · 미처리');
+    expect(star('TODO', 'PENDING').content).toContain('★');
+    expect(star('TODO', 'PENDING').content).not.toContain('field-revisit');
+    // Start reading done but the revisit is still pending: the star stays.
+    expect(star('IN_PROGRESS', 'PENDING').label).toBe('3등급 · 현장재방문 · 시작검침완료');
+    expect(star('IN_PROGRESS', 'PENDING').content).toContain('started grade-three');
     expect(
-      mapMarkerForStatus('IN_PROGRESS', undefined, true, false, 'PENDING', null, 'grade'),
-    ).toEqual(mapMarkerForStatus('IN_PROGRESS', undefined, true, false, 'PENDING'));
-    expect(mapMarkerForStatus('TODO', undefined, false, false, 'PENDING', null, 'grade')).toEqual(
-      mapMarkerForStatus('TODO', undefined, false, false, 'PENDING'),
+      mapMarkerForStatus('IN_PROGRESS', undefined, true, true, 'PENDING', null, 'grade').content,
+    ).toContain('grade-three-checked');
+    // A checked revisit keeps its completed marker whatever the priority.
+    for (const status of ['TODO', 'IN_PROGRESS', 'DONE'] as const)
+      expect(star(status, 'CHECKED')).toEqual(
+        mapMarkerForStatus(status, undefined, true, false, 'CHECKED'),
+      );
+    expect(star('IN_PROGRESS', 'CHECKED').content).toContain('field-revisit-checked');
+    // Finished sites and sites that are not 3등급 are unaffected.
+    expect(star('DONE', 'PENDING')).toEqual(
+      mapMarkerForStatus('DONE', undefined, true, false, 'PENDING'),
     );
+    expect(
+      mapMarkerForStatus('IN_PROGRESS', undefined, false, false, 'PENDING', null, 'grade'),
+    ).toEqual(mapMarkerForStatus('IN_PROGRESS', undefined, false, false, 'PENDING'));
+    // Without a revisit the star is still limited to unprocessed sites.
+    expect(
+      mapMarkerForStatus('IN_PROGRESS', undefined, true, false, undefined, null, 'grade').label,
+    ).toBe('시작검침완료');
     expect(
       mapMarkerForStatus('TODO', 'HOPE', true, false, 'PENDING', 'FIRST_VISIT', 'grade').content,
     ).toContain('survey-first');

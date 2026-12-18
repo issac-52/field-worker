@@ -37,7 +37,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
   const markerCleanups = useRef(new Set<() => void>());
   const [clusterSelection, setClusterSelection] = useState<MapCluster>();
   const [viewport, setViewport] = useState<MapViewport>();
-  const [mode, setMode] = useState<'all' | 'revisit' | 'closed'>('all');
+  const [mode, setMode] = useState<'all' | 'grade' | 'revisit' | 'closed'>('all');
   // A device preference: which marker wins when a site is both 3등급 and 현장재방문.
   const [priority, setPriority] = useState<MarkerPriority>(savedPriority);
   function choosePriority(next: MarkerPriority) {
@@ -60,6 +60,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
     queryFn: async ({ signal }) => {
       const params = query({
         ...viewport,
+        gradeThreeOnly: mode === 'grade' || undefined,
         revisitOnly: mode === 'revisit' || undefined,
         closedSurvey: mode === 'closed' || undefined,
       });
@@ -207,7 +208,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
           site.gradeThreeChecked,
           site.revisitStatus,
           site.closedSurveyStatus,
-          mode === 'all' ? priority : 'revisit',
+          mode === 'grade' ? 'grade' : mode === 'all' ? priority : 'revisit',
         );
         const marker = new sdk.Marker({
           map,
@@ -289,6 +290,7 @@ export function FieldMap({ onSelect }: { onSelect: (id: number) => void }) {
           {(
             [
               ['all', '전체'],
+              ['grade', '3등급'],
               ['revisit', '현장재방문'],
               ['closed', '호폐조사'],
             ] as const
