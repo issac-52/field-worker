@@ -161,6 +161,7 @@ ADMIN/CSRF `POST /api/admin/imports/prune/final-preview`에 multipart `file`을 
 
 - 관리자 `POST /api/admin/field-revisits` (multipart `file`, XLSX 최대 5MiB, 세션·CSRF). ‘전체’ 시트에서 종류가 ‘현장재방문’인 행의 수용가번호와 사유를 읽는다. 종류 셀이 회색(#D9D9D9)인 완료 행은 건너뛴다. 일치하는 수용가로 기존 재방문 명단을 교체한다. 두 명단에 모두 포함되면 사유를 갱신하고 체크 상태를 보존한다. 유효한 재방문 행이 회색 완료 행뿐이면 명단을 비운다. 진행 대상 행이 있으나 번호가 하나도 일치하지 않으면 400으로 거절하고 기존 명단을 보존한다. 결과는 `{requested,graySkipped,matched,removed,withoutCoordinates,missingRows}`이며 `missingRows`는 DB에서 일치하지 않은 엑셀 행 번호다.
 - 상세 `GET /api/sites/{id}`는 재방문 대상에 `fieldRevisit: {reason,checked}`를 포함한다. 로그인한 사용자는 `PUT /api/sites/{id}/field-revisit-check`에 CSRF와 `{checked: true|false}`를 보내 체크 상태를 바꾼다. 해당 수용가에 재방문 건이 없으면 404다.
+- 지도 `GET /api/map-sites`, `GET /api/map-clusters`는 `gradeThreeOnly=true`이면 3등급 표시 수용가만 반환한다.
 - 지도 `GET /api/map-sites`의 `revisitStatus`는 대상에 따라 `PENDING`, `CHECKED`, `null`이다. 재방문 마커는 검침 상태와 독립적으로 표시되며 3등급 별표보다 우선한다. `GET /api/map-sites`와 `GET /api/map-clusters`에 `revisitOnly=true`를 지정하면 좌표가 있는 재방문 대상만 조회한다. 사유는 상세에서만 반환한다.
 
 ### 호폐조사 모드
