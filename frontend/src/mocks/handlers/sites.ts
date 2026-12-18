@@ -40,6 +40,7 @@ export const sitesHandlers = [
     >();
     for (const site of store.sites.filter(hasCoordinates)) {
       if (p.get('closedSurvey') === 'true' && !closedSurveyTarget(site)) continue;
+      if (p.get('gradeThreeOnly') === 'true' && !site.gradeThree) continue;
       if (
         site.latitude < v.south ||
         site.latitude > v.north ||
@@ -77,6 +78,7 @@ export const sitesHandlers = [
     const items = store.sites
       .filter(hasCoordinates)
       .filter((s) => p.get('closedSurvey') !== 'true' || closedSurveyTarget(s))
+      .filter((s) => p.get('gradeThreeOnly') !== 'true' || s.gradeThree === true)
       .filter(
         (s) =>
           s.latitude >= v.south &&

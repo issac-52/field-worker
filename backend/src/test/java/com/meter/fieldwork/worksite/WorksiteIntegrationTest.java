@@ -891,6 +891,37 @@ class WorksiteIntegrationTest extends PostgresIntegrationTest {
   }
 
   @Test
+  void gradeThreeOnlyLimitsMapMarkersAndClusters() throws Exception {
+    // Tests share one database: these coordinates are not used by any other test.
+    jdbc.update(
+        "update worksites set map_grade_three=true,latitude=32.31,longitude=125.31 where id=?",
+        site);
+    jdbc.update(
+        """
+        insert into worksites(consumer_number,address,source_cells,source_sheet,source_row,
+          import_job_id,latitude,longitude)
+        select ?,'Fictional road','{}','Test',1,import_job_id,32.32,125.32
+        from worksites where id=?
+        """,
+        "other-" + number,
+        site);
+    String bounds = "?south=32.3&north=32.35&west=125.3&east=125.35&zoom=16";
+    mvc.perform(get("/api/map-sites" + bounds).with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items.length()").value(2));
+    mvc.perform(get("/api/map-sites" + bounds + "&gradeThreeOnly=true").with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items.length()").value(1))
+        .andExpect(jsonPath("$.data.items[0].id").value(site))
+        .andExpect(jsonPath("$.data.items[0].gradeThree").value(true));
+    mvc.perform(get("/api/map-clusters" + bounds).with(user(actor)))
+        .andExpect(jsonPath("$.data.total").value(2));
+    mvc.perform(get("/api/map-clusters" + bounds + "&gradeThreeOnly=true").with(user(actor)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.total").value(1));
+  }
+
+  @Test
   void missingCoordinatesFilterListsSitesTheMapCannotShowPerBlock() throws Exception {
     assertUnlocated("S1", 1);
     assertUnlocated("S2", 0);

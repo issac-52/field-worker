@@ -45,8 +45,11 @@ export function mapMarkerForStatus(
   const state = states[status];
   const statusLabel = condition ? SPECIAL_CONDITIONS[condition] : state.label;
   const graded = gradeThree && status === 'TODO';
-  // Only sites that qualify for both markers are affected by the chosen priority.
-  if (revisitStatus && !(graded && priority === 'grade')) {
+  // With 3등급 priority the star replaces a pending revisit until the end reading is done.
+  // A checked revisit always keeps its completed marker.
+  const starOverRevisit =
+    priority === 'grade' && gradeThree && revisitStatus === 'PENDING' && status !== 'DONE';
+  if (revisitStatus && !starOverRevisit) {
     const checked = revisitStatus === 'CHECKED';
     return marker(
       `현장재방문${checked ? ' 체크완료' : ''} · ${statusLabel}`,
@@ -55,10 +58,8 @@ export function mapMarkerForStatus(
       checked ? 650 : 700,
     );
   }
-  if (graded) {
-    const revisit = revisitStatus
-      ? ` · 현장재방문${revisitStatus === 'CHECKED' ? ' 체크완료' : ''}`
-      : '';
+  if (graded || starOverRevisit) {
+    const revisit = revisitStatus ? ' · 현장재방문' : '';
     return marker(
       `${gradeThreeChecked ? '3등급 체크완료' : '3등급'}${revisit} · ${statusLabel}`,
       `${state.className} grade-three${gradeThreeChecked ? ' grade-three-checked' : ''}`,

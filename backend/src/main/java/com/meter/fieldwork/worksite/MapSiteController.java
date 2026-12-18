@@ -29,6 +29,7 @@ public class MapSiteController {
       @RequestParam double east,
       @RequestParam int zoom,
       @RequestParam(defaultValue = "false") boolean revisitOnly,
+      @RequestParam(defaultValue = "false") boolean gradeThreeOnly,
       @RequestParam(defaultValue = "false") boolean closedSurvey) {
     if (!Double.isFinite(south)
         || !Double.isFinite(north)
@@ -50,6 +51,7 @@ public class MapSiteController {
             from worksites s where latitude between :south and :north and longitude between :west and :east
               and not(latitude=0 and longitude=0)
               and (not :revisitOnly or exists(select 1 from field_revisits r where r.site_id=s.id))
+              and (not :gradeThreeOnly or s.map_grade_three)
             %s
             group by x,y order by x,y
             """
@@ -69,6 +71,8 @@ public class MapSiteController {
                 (north - south) / 6.0,
                 "revisitOnly",
                 revisitOnly,
+                "gradeThreeOnly",
+                gradeThreeOnly,
                 "closedSurvey",
                 closedSurvey));
     long total = clusters.stream().mapToLong(row -> ((Number) row.get("count")).longValue()).sum();
@@ -83,6 +87,7 @@ public class MapSiteController {
       @RequestParam double east,
       @RequestParam int zoom,
       @RequestParam(defaultValue = "false") boolean revisitOnly,
+      @RequestParam(defaultValue = "false") boolean gradeThreeOnly,
       @RequestParam(defaultValue = "false") boolean closedSurvey) {
     if (!Double.isFinite(south)
         || !Double.isFinite(north)
@@ -116,6 +121,7 @@ public class MapSiteController {
             where s.latitude between :south and :north and s.longitude between :west and :east
               and not (s.latitude=0 and s.longitude=0)
               and (not :revisitOnly or r.site_id is not null)
+              and (not :gradeThreeOnly or s.map_grade_three)
             %s
             order by s.id limit 501
             """
@@ -131,6 +137,8 @@ public class MapSiteController {
                 east,
                 "revisitOnly",
                 revisitOnly,
+                "gradeThreeOnly",
+                gradeThreeOnly,
                 "closedSurvey",
                 closedSurvey));
     // Never silently display an arbitrary partial selection in dense regions.
